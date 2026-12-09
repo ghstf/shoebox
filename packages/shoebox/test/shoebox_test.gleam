@@ -27,6 +27,11 @@ pub fn main() {
   let assert Ok(resolved) = url.resolve_relative(reference, "#next")
   assert url.to_string(resolved) == "did:example:a::b%2f/keys?versionId=1#next"
 
-  let assert Ok(parsed) = document.parse("{\"id\":\"did:example:a::b%2f\"}")
+  let assert Ok(parsed) =
+    document.parse(
+      "{\"id\":\"did:example:a::b%2f\",\"controller\":\"did:example:bob\"}",
+    )
   assert parsed.id == identifier
+  let assert Ok(bob) = did.parse("did:example:bob")
+  assert parsed.controller == [bob]
 }

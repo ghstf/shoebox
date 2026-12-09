@@ -35,6 +35,9 @@ pub fn main() {
   parses_minimal_document()
   rejects_document_without_id()
   rejects_did_url_as_document_id()
+  parses_single_document_controller()
+  parses_multiple_document_controllers()
+  rejects_did_url_as_document_controller()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -200,6 +203,7 @@ fn parses_minimal_document() {
   let assert Ok(parsed) = document.parse("{\"id\":\"did:example:alice\"}")
 
   assert did.to_string(parsed.id) == "did:example:alice"
+  assert parsed.controller == []
 }
 
 fn rejects_document_without_id() {
@@ -212,4 +216,31 @@ fn rejects_did_url_as_document_id() {
   let input = "{\"id\":\"did:example:alice#key-1\"}"
 
   assert document.parse(input) == Error(document.InvalidId(did.InvalidMethodId))
+}
+
+fn parses_single_document_controller() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"controller\":\"did:example:bob\"}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(bob) = did.parse("did:example:bob")
+
+  assert parsed.controller == [bob]
+}
+
+fn parses_multiple_document_controllers() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"controller\":[\"did:example:bob\",\"did:example:carol\"]}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(bob) = did.parse("did:example:bob")
+  let assert Ok(carol) = did.parse("did:example:carol")
+
+  assert parsed.controller == [bob, carol]
+}
+
+fn rejects_did_url_as_document_controller() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"controller\":\"did:example:bob#key-1\"}"
+
+  assert document.parse(input)
+    == Error(document.InvalidController(did.InvalidMethodId))
 }

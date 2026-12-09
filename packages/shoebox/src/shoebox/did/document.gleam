@@ -8,7 +8,7 @@ pub type Document =
 pub type ParseError =
   document.ParseError
 
-/// Parses a JSON document with a required bare DID in `id`.
+/// Parses a JSON document with a required subject and optional controllers.
 pub fn parse(input: String) -> Result(Document, ParseError) {
   document.parse(input)
 }

@@ -1,3 +1,4 @@
+import gleam/option.{None, Some}
 import shoebox/did
 import shoebox/did/url
 
@@ -9,5 +10,10 @@ pub fn main() {
   let assert Ok(reference) = url.parse("did:example:a::b%2f#key%20one")
 
   assert url.base(reference) == identifier
-  assert url.fragment(reference) == "key%20one"
+  assert url.fragment(reference) == Some("key%20one")
+
+  let assert Ok(without_fragment) = url.parse("did:example:a::b%2f")
+
+  assert url.base(without_fragment) == identifier
+  assert url.fragment(without_fragment) == None
 }

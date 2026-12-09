@@ -1,25 +1,26 @@
-//// Parsing DID URLs that consist of a bare DID and a fragment.
+//// Parsing DID URLs with an optional fragment.
 
+import gleam/option.{type Option}
 import shoebox/did.{type Did}
 import shoebox_did/url as did_url
 
-pub type FragmentReference =
-  did_url.FragmentReference
+pub type DidUrl =
+  did_url.DidUrl
 
 pub type ParseError =
   did_url.ParseError
 
-/// Parses a reference such as `did:example:abc#key-1`.
-pub fn parse(input: String) -> Result(FragmentReference, ParseError) {
+/// Parses a DID with or without a fragment.
+pub fn parse(input: String) -> Result(DidUrl, ParseError) {
   did_url.parse(input)
 }
 
-/// Returns the bare DID before the `#` separator.
-pub fn base(reference: FragmentReference) -> Did {
+/// Returns the base DID.
+pub fn base(reference: DidUrl) -> Did {
   did_url.base(reference)
 }
 
-/// Returns the fragment after `#`, preserving any percent escapes.
-pub fn fragment(reference: FragmentReference) -> String {
+/// Returns the fragment if present, preserving any percent escapes.
+pub fn fragment(reference: DidUrl) -> Option(String) {
   did_url.fragment(reference)
 }

@@ -36,6 +36,28 @@ pub fn path(url: DidUrl) -> Option(String) {
   url.path
 }
 
+/// Renders the DID URL with its original spelling.
+pub fn to_string(url: DidUrl) -> String {
+  let base = did.to_string(url.base)
+
+  let path = case url.path {
+    None -> ""
+    Some(value) -> value
+  }
+
+  let query = case url.query {
+    None -> ""
+    Some(value) -> "?" <> value
+  }
+
+  let fragment = case url.fragment {
+    None -> ""
+    Some(value) -> "#" <> value
+  }
+
+  base <> path <> query <> fragment
+}
+
 /// A syntax error encountered while parsing a DID URL.
 pub type ParseError {
   /// The base is an invalid bare DID.

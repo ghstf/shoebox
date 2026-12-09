@@ -34,3 +34,8 @@ pub fn query(reference: DidUrl) -> Option(String) {
 pub fn path(reference: DidUrl) -> Option(String) {
   did_url.path(reference)
 }
+
+/// Renders the DID URL with its original spelling.
+pub fn to_string(reference: DidUrl) -> String {
+  did_url.to_string(reference)
+}

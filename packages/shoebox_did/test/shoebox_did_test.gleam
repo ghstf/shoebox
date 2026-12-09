@@ -24,6 +24,7 @@ pub fn main() {
   accepts_slash_only_path()
   preserves_percent_escapes_in_path_and_query()
   rejects_invalid_path_syntax()
+  round_trips_url_with_empty_query_and_fragment()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -132,4 +133,11 @@ fn preserves_percent_escapes_in_path_and_query() {
 fn rejects_invalid_path_syntax() {
   assert url.parse("did:example:abc/has space") == Error(url.InvalidPath)
   assert url.parse("did:example:abc/a%2") == Error(url.InvalidPath)
+}
+
+fn round_trips_url_with_empty_query_and_fragment() {
+  let input = "did:example:abc/a%2fb?#"
+  let assert Ok(reference) = url.parse(input)
+
+  assert url.to_string(reference) == input
 }

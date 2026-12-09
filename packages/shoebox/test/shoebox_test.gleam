@@ -1,5 +1,6 @@
 import gleam/option.{None, Some}
 import shoebox/did
+import shoebox/did/document
 import shoebox/did/url
 
 pub fn main() {
@@ -25,4 +26,7 @@ pub fn main() {
 
   let assert Ok(resolved) = url.resolve_relative(reference, "#next")
   assert url.to_string(resolved) == "did:example:a::b%2f/keys?versionId=1#next"
+
+  let assert Ok(parsed) = document.parse("{\"id\":\"did:example:a::b%2f\"}")
+  assert parsed.id == identifier
 }

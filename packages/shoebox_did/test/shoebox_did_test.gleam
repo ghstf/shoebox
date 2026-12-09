@@ -1,4 +1,5 @@
 import shoebox_did as did
+import shoebox_did/document
 import shoebox_did/url
 
 import gleam/option.{None, Some}
@@ -31,6 +32,9 @@ pub fn main() {
   inherits_path_and_query_for_fragment_reference()
   resolves_dot_segments_against_base_path()
   rejects_non_relative_references()
+  parses_minimal_document()
+  rejects_document_without_id()
+  rejects_did_url_as_document_id()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -190,4 +194,22 @@ fn rejects_non_relative_references() {
   assert url.resolve_relative(base, "https://example.com")
     == Error(url.InvalidPath)
   assert url.resolve_relative(base, "did:example:xyz") == Error(url.InvalidPath)
+}
+
+fn parses_minimal_document() {
+  let assert Ok(parsed) = document.parse("{\"id\":\"did:example:alice\"}")
+
+  assert did.to_string(parsed.id) == "did:example:alice"
+}
+
+fn rejects_document_without_id() {
+  let assert Error(document.InvalidJson(_)) = document.parse("{}")
+
+  Nil
+}
+
+fn rejects_did_url_as_document_id() {
+  let input = "{\"id\":\"did:example:alice#key-1\"}"
+
+  assert document.parse(input) == Error(document.InvalidId(did.InvalidMethodId))
 }

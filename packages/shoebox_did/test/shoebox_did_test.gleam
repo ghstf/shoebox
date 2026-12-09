@@ -15,6 +15,10 @@ pub fn main() {
   accepts_percent_encoded_fragment()
   accepts_empty_fragment()
   accepts_absent_fragment()
+  accepts_query_and_fragment()
+  accepts_empty_query()
+  rejects_invalid_query()
+  keeps_question_mark_in_fragment()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -63,4 +67,30 @@ fn accepts_absent_fragment() {
   let assert Ok(reference) = url.parse("did:example:abc")
 
   assert url.fragment(reference) == None
+}
+
+fn accepts_query_and_fragment() {
+  let assert Ok(reference) = url.parse("did:example:abc?versionId=1#key-1")
+
+  assert url.query(reference) == Some("versionId=1")
+  assert url.fragment(reference) == Some("key-1")
+}
+
+fn accepts_empty_query() {
+  let assert Ok(reference) = url.parse("did:example:abc?")
+
+  assert url.query(reference) == Some("")
+  assert url.fragment(reference) == None
+}
+
+fn keeps_question_mark_in_fragment() {
+  let assert Ok(reference) = url.parse("did:example:abc#key?part")
+
+  assert url.query(reference) == None
+  assert url.fragment(reference) == Some("key?part")
+}
+
+fn rejects_invalid_query() {
+  assert url.parse("did:example:abc?key=%2") == Error(url.InvalidQuery)
+  assert url.parse("did:example:abc?key=one two") == Error(url.InvalidQuery)
 }

@@ -7,9 +7,11 @@ pub fn main() {
 
   assert did.to_string(identifier) == "did:example:a::b%2f"
 
-  let assert Ok(reference) = url.parse("did:example:a::b%2f#key%20one")
+  let assert Ok(reference) =
+    url.parse("did:example:a::b%2f?versionId=1#key%20one")
 
   assert url.base(reference) == identifier
+  assert url.query(reference) == Some("versionId=1")
   assert url.fragment(reference) == Some("key%20one")
 
   let assert Ok(without_fragment) = url.parse("did:example:a::b%2f")

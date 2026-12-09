@@ -39,3 +39,12 @@ pub fn path(reference: DidUrl) -> Option(String) {
 pub fn to_string(reference: DidUrl) -> String {
   did_url.to_string(reference)
 }
+
+/// Resolves a relative path, query, or fragment against a DID URL.
+/// Authority and scheme references return `InvalidPath`.
+pub fn resolve_relative(
+  base: DidUrl,
+  reference: String,
+) -> Result(DidUrl, ParseError) {
+  did_url.resolve_relative(base, reference)
+}

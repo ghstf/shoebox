@@ -25,6 +25,12 @@ pub fn main() {
   preserves_percent_escapes_in_path_and_query()
   rejects_invalid_path_syntax()
   round_trips_url_with_empty_query_and_fragment()
+  resolves_fragment_against_bare_did()
+  resolves_query_against_bare_did()
+  resolves_path_against_bare_did()
+  inherits_path_and_query_for_fragment_reference()
+  resolves_dot_segments_against_base_path()
+  rejects_non_relative_references()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -140,4 +146,48 @@ fn round_trips_url_with_empty_query_and_fragment() {
   let assert Ok(reference) = url.parse(input)
 
   assert url.to_string(reference) == input
+}
+
+fn resolves_fragment_against_bare_did() {
+  let assert Ok(base) = url.parse("did:example:abc")
+  let assert Ok(resolved) = url.resolve_relative(base, "#key-1")
+
+  assert url.to_string(resolved) == "did:example:abc#key-1"
+}
+
+fn resolves_query_against_bare_did() {
+  let assert Ok(base) = url.parse("did:example:abc")
+  let assert Ok(resolved) = url.resolve_relative(base, "?versionId=1")
+
+  assert url.to_string(resolved) == "did:example:abc?versionId=1"
+}
+
+fn resolves_path_against_bare_did() {
+  let assert Ok(base) = url.parse("did:example:abc")
+  let assert Ok(resolved) = url.resolve_relative(base, "keys/active")
+
+  assert url.to_string(resolved) == "did:example:abc/keys/active"
+}
+
+fn inherits_path_and_query_for_fragment_reference() {
+  let assert Ok(base) = url.parse("did:example:abc/keys?versionId=1#old")
+  let assert Ok(resolved) = url.resolve_relative(base, "#key-1")
+
+  assert url.to_string(resolved) == "did:example:abc/keys?versionId=1#key-1"
+}
+
+fn resolves_dot_segments_against_base_path() {
+  let assert Ok(base) = url.parse("did:example:abc/keys/old/active")
+  let assert Ok(resolved) = url.resolve_relative(base, "../new")
+
+  assert url.to_string(resolved) == "did:example:abc/keys/new"
+}
+
+fn rejects_non_relative_references() {
+  let assert Ok(base) = url.parse("did:example:abc")
+
+  assert url.resolve_relative(base, "//host/path") == Error(url.InvalidPath)
+  assert url.resolve_relative(base, "https://example.com")
+    == Error(url.InvalidPath)
+  assert url.resolve_relative(base, "did:example:xyz") == Error(url.InvalidPath)
 }

@@ -22,4 +22,7 @@ pub fn main() {
   assert url.base(without_fragment) == identifier
   assert url.fragment(without_fragment) == None
   assert url.to_string(without_fragment) == "did:example:a::b%2f"
+
+  let assert Ok(resolved) = url.resolve_relative(reference, "#next")
+  assert url.to_string(resolved) == "did:example:a::b%2f/keys?versionId=1#next"
 }

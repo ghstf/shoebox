@@ -2,8 +2,10 @@
 
 import shoebox_did.{type Did} as did
 
+import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/regexp
+import gleam/result
 import gleam/string
 
 /// A DID with an optional path, query, and fragment.
@@ -120,5 +122,69 @@ fn valid_component(component: Option(String), pattern: String) -> Bool {
 
       regexp.check(pattern, value)
     }
+  }
+}
+
+/// Resolves a relative path, query, or fragment against a DID URL.
+/// Authority and scheme references return `InvalidPath`.
+pub fn resolve_relative(
+  base: DidUrl,
+  reference: String,
+) -> Result(DidUrl, ParseError) {
+  let base_did = did.to_string(base.base)
+  let assert Ok(colon_in_first_segment) = regexp.from_string("^[^/?#]*:")
+  use input <- result.try(case reference {
+    "//" <> _ -> Error(InvalidPath)
+    "" | "?" <> _ | "#" <> _ | "/" <> _ -> Ok(base_did <> reference)
+    _ ->
+      case regexp.check(colon_in_first_segment, reference) {
+        True -> Error(InvalidPath)
+        False -> Ok(base_did <> "/" <> reference)
+      }
+  })
+
+  case parse(input) {
+    Error(error) -> Error(error)
+    Ok(DidUrl(path: None, query: query, fragment: fragment, ..)) ->
+      Ok(
+        DidUrl(..base, query: option.or(query, base.query), fragment: fragment),
+      )
+    Ok(DidUrl(path: Some(path), ..) as relative) -> {
+      let merged = case reference {
+        "/" <> _ -> path
+        _ -> path_directory(base.path) <> path
+      }
+
+      let segments = string.split(string.drop_start(merged, 1), on: "/")
+      let normalized = "/" <> string.join(normalize_segments(segments, []), "/")
+
+      Ok(DidUrl(..relative, path: Some(normalized)))
+    }
+  }
+}
+
+fn path_directory(path: Option(String)) -> String {
+  case path {
+    None -> ""
+    Some(path) ->
+      string.split(path, on: "/")
+      |> list.reverse
+      |> list.drop(1)
+      |> list.reverse
+      |> string.join("/")
+  }
+}
+
+fn normalize_segments(
+  remaining: List(String),
+  reversed: List(String),
+) -> List(String) {
+  case remaining {
+    [] -> list.reverse(reversed)
+    ["."] -> list.reverse(["", ..reversed])
+    [".."] -> list.reverse(["", ..list.drop(reversed, 1)])
+    [".", ..rest] -> normalize_segments(rest, reversed)
+    ["..", ..rest] -> normalize_segments(rest, list.drop(reversed, 1))
+    [segment, ..rest] -> normalize_segments(rest, [segment, ..reversed])
   }
 }

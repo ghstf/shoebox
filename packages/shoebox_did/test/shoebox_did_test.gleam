@@ -19,6 +19,11 @@ pub fn main() {
   accepts_empty_query()
   rejects_invalid_query()
   keeps_question_mark_in_fragment()
+  accepts_path_with_empty_segment_query_and_fragment()
+  keeps_slash_in_query()
+  accepts_slash_only_path()
+  preserves_percent_escapes_in_path_and_query()
+  rejects_invalid_path_syntax()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -93,4 +98,38 @@ fn keeps_question_mark_in_fragment() {
 fn rejects_invalid_query() {
   assert url.parse("did:example:abc?key=%2") == Error(url.InvalidQuery)
   assert url.parse("did:example:abc?key=one two") == Error(url.InvalidQuery)
+}
+
+fn accepts_path_with_empty_segment_query_and_fragment() {
+  let assert Ok(reference) =
+    url.parse("did:example:abc/keys//active?versionId=1#key-1")
+
+  assert url.path(reference) == Some("/keys//active")
+  assert url.query(reference) == Some("versionId=1")
+  assert url.fragment(reference) == Some("key-1")
+}
+
+fn keeps_slash_in_query() {
+  let assert Ok(reference) = url.parse("did:example:abc?next=/keys")
+
+  assert url.path(reference) == None
+  assert url.query(reference) == Some("next=/keys")
+}
+
+fn accepts_slash_only_path() {
+  let assert Ok(reference) = url.parse("did:example:abc/")
+
+  assert url.path(reference) == Some("/")
+}
+
+fn preserves_percent_escapes_in_path_and_query() {
+  let assert Ok(reference) = url.parse("did:example:abc/a%2fb?name=a%20b")
+
+  assert url.path(reference) == Some("/a%2fb")
+  assert url.query(reference) == Some("name=a%20b")
+}
+
+fn rejects_invalid_path_syntax() {
+  assert url.parse("did:example:abc/has space") == Error(url.InvalidPath)
+  assert url.parse("did:example:abc/a%2") == Error(url.InvalidPath)
 }

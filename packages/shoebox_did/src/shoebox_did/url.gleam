@@ -1,4 +1,4 @@
-//// Parsing DID URLs with an optional query and fragment.
+//// Parsing absolute DID URLs.
 
 import shoebox_did.{type Did} as did
 
@@ -6,9 +6,14 @@ import gleam/option.{type Option, None, Some}
 import gleam/regexp
 import gleam/string
 
-/// A bare DID with an optional query and fragment.
+/// A DID with an optional path, query, and fragment.
 pub opaque type DidUrl {
-  DidUrl(base: Did, fragment: Option(String), query: Option(String))
+  DidUrl(
+    base: Did,
+    fragment: Option(String),
+    query: Option(String),
+    path: Option(String),
+  )
 }
 
 /// Returns the base DID.
@@ -26,17 +31,24 @@ pub fn query(url: DidUrl) -> Option(String) {
   url.query
 }
 
+/// Returns the path if present, preserving any percent escapes.
+pub fn path(url: DidUrl) -> Option(String) {
+  url.path
+}
+
 /// A syntax error encountered while parsing a DID URL.
 pub type ParseError {
   /// The base is an invalid bare DID.
   InvalidBaseDid(did.ParseError)
+  /// The path contains invalid syntax.
+  InvalidPath
   /// The query contains invalid syntax.
   InvalidQuery
   /// The fragment contains invalid syntax.
   InvalidFragment
 }
 
-/// Parses a DID with an optional query and fragment.
+/// Parses an absolute DID URL.
 pub fn parse(input: String) -> Result(DidUrl, ParseError) {
   let #(rest, fragment) = case string.split_once(input, on: "#") {
     Ok(#(rest, fragment)) -> #(rest, Some(fragment))
@@ -44,39 +56,47 @@ pub fn parse(input: String) -> Result(DidUrl, ParseError) {
   }
 
   let #(base, query) = split_query(rest)
+  let #(base, path) = split_path(base)
 
-  let fragment_is_valid = case fragment {
-    Some(value) -> valid_query_or_fragment(value)
-    None -> True
+  let path_pattern = "^/(?:" <> pchar <> "|/)*(?![\\s\\S])"
+  let query_or_fragment_pattern = "^(?:" <> pchar <> "|[/?])*(?![\\s\\S])"
+  let path_is_valid = valid_component(path, path_pattern)
+  let query_is_valid = valid_component(query, query_or_fragment_pattern)
+  let fragment_is_valid = valid_component(fragment, query_or_fragment_pattern)
+
+  case did.parse(base), path_is_valid, query_is_valid, fragment_is_valid {
+    Ok(base), True, True, True ->
+      Ok(DidUrl(base: base, fragment: fragment, query: query, path: path))
+    Error(error), _, _, _ -> Error(InvalidBaseDid(error))
+    Ok(_), False, _, _ -> Error(InvalidPath)
+    Ok(_), True, False, _ -> Error(InvalidQuery)
+    Ok(_), True, True, False -> Error(InvalidFragment)
   }
-
-  let query_is_valid = case query {
-    Some(value) -> valid_query_or_fragment(value)
-    None -> True
-  }
-
-  case did.parse(base), query_is_valid, fragment_is_valid {
-    Ok(base), True, True ->
-      Ok(DidUrl(base: base, fragment: fragment, query: query))
-    Ok(_), False, _ -> Error(InvalidQuery)
-    Ok(_), True, False -> Error(InvalidFragment)
-    Error(error), _, _ -> Error(InvalidBaseDid(error))
-  }
-}
-
-fn valid_query_or_fragment(fragment: String) -> Bool {
-  // A percent escape counts as one query or fragment character.
-  let assert Ok(pattern) =
-    regexp.from_string(
-      "^(?:[a-zA-Z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*(?![\\s\\S])",
-    )
-
-  regexp.check(pattern, fragment)
 }
 
 fn split_query(input: String) -> #(String, Option(String)) {
   case string.split_once(input, on: "?") {
     Ok(#(base, query)) -> #(base, Some(query))
     Error(_) -> #(input, None)
+  }
+}
+
+const pchar = "[a-zA-Z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2}"
+
+fn split_path(input: String) -> #(String, Option(String)) {
+  case string.split_once(input, on: "/") {
+    Ok(#(base, path)) -> #(base, Some("/" <> path))
+    Error(_) -> #(input, None)
+  }
+}
+
+fn valid_component(component: Option(String), pattern: String) -> Bool {
+  case component {
+    None -> True
+    Some(value) -> {
+      let assert Ok(pattern) = regexp.from_string(pattern)
+
+      regexp.check(pattern, value)
+    }
   }
 }

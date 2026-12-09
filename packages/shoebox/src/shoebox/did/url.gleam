@@ -1,4 +1,4 @@
-//// Parsing DID URLs with an optional query and fragment.
+//// Parsing absolute DID URLs.
 
 import gleam/option.{type Option}
 import shoebox/did.{type Did}
@@ -10,7 +10,7 @@ pub type DidUrl =
 pub type ParseError =
   did_url.ParseError
 
-/// Parses a DID with an optional query and fragment.
+/// Parses an absolute DID URL.
 pub fn parse(input: String) -> Result(DidUrl, ParseError) {
   did_url.parse(input)
 }
@@ -28,4 +28,9 @@ pub fn fragment(reference: DidUrl) -> Option(String) {
 /// Returns the query if present, preserving any percent escapes.
 pub fn query(reference: DidUrl) -> Option(String) {
   did_url.query(reference)
+}
+
+/// Returns the path if present, preserving any percent escapes.
+pub fn path(reference: DidUrl) -> Option(String) {
+  did_url.path(reference)
 }

@@ -1,0 +1,221 @@
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --surface: #fff0fc;
+  --ink: #584355;
+  --muted: #695267;
+  --link: #82266e;
+  --pink: #ffaff3;
+  --blue: #a6f0fc;
+  --yellow: #fffbe8;
+  --lilac: #f2e8ff;
+  --rule: #e7cde3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Bricolage Grotesque", sans-serif;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: .2em;
+}
+
+a:hover {
+  text-decoration-thickness: .13em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+
+code, pre {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.shell {
+  max-inline-size: 54rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 5vw, 3rem);
+}
+
+nav, footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4, 1rem);
+  padding-block: var(--size-4, 1rem);
+  font-size: var(--font-size-0, .875rem);
+}
+
+nav {
+  gap: var(--size-2, .5rem);
+}
+
+nav a {
+  padding: .35em .85em;
+  border-radius: var(--radius-round, 999px);
+  background: var(--surface);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--pink);
+  text-decoration: underline;
+}
+
+footer {
+  border-top: 1px solid var(--rule);
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  margin-block: var(--size-2, .5rem) var(--size-8, 2rem);
+  padding: clamp(1.25rem, 6vw, 3rem);
+  border-radius: var(--radius-5, 2rem);
+  background: linear-gradient(115deg, var(--pink), var(--surface) 64%, var(--lilac));
+}
+
+.shoebox-sticker {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: 24%;
+  inset-inline-end: 12%;
+  inline-size: clamp(4rem, 17vw, 9.5rem);
+  aspect-ratio: 2.4;
+  transform: rotate(12deg);
+  border: 2px solid var(--ink);
+  border-radius: .45rem .45rem .85rem .85rem;
+  background: var(--pink);
+  box-shadow: .35rem .45rem 0 #58435525;
+}
+
+.shoebox-sticker::before {
+  position: absolute;
+  inset: -.45rem -.4rem auto;
+  block-size: 35%;
+  content: "";
+  border: 2px solid var(--ink);
+  border-radius: .45rem;
+  background: var(--blue);
+}
+
+.shoebox-sticker::after {
+  position: absolute;
+  inset: -75% auto auto -30%;
+  inline-size: 34%;
+  aspect-ratio: 1;
+  content: "";
+  background: #ffd967;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+}
+
+@media (max-width: 42rem) {
+  .shoebox-sticker {
+    display: none;
+  }
+}
+
+h1, h2, h3 {
+  line-height: var(--font-lineheight-1, 1.1);
+}
+
+h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2.75rem, 11vw, 6.5rem);
+  font-weight: var(--font-weight-8, 800);
+  letter-spacing: var(--font-letterspacing-0, -.05em);
+}
+
+.hero p {
+  margin-block-end: 0;
+  max-inline-size: 34ch;
+  font-size: var(--font-size-3, 1.25rem);
+}
+
+section {
+  margin-block-end: var(--size-9, 3rem);
+}
+
+h2 {
+  margin-block: 0 var(--size-4, 1rem);
+  font-size: var(--font-size-5, 2rem);
+}
+
+h3 {
+  margin-block: var(--size-6, 1.75rem) var(--size-2, .5rem);
+  inline-size: fit-content;
+  padding: .4em .8em;
+  border-radius: var(--radius-round, 999px);
+  background: var(--blue);
+  font-size: var(--font-size-1, 1rem);
+}
+
+pre {
+  margin-block: var(--size-2, .5rem);
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--size-4, 1rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-3, 1rem);
+  background: var(--surface);
+  font-size: var(--font-size-0, .875rem);
+}
+
+pre.shiki {
+  background: var(--lilac);
+}
+
+.roadmap {
+  margin: 0;
+  padding: 0 var(--size-4, 1rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-3, 1rem);
+  background: #f4fcfe;
+  list-style: none;
+}
+
+.roadmap + h3 {
+  background: var(--pink);
+}
+
+.roadmap + h3 + .roadmap {
+  background: var(--surface);
+}
+
+.roadmap + h3:last-of-type {
+  background: #fff0ab;
+}
+
+.roadmap + h3:last-of-type + .roadmap {
+  background: var(--yellow);
+}
+
+.roadmap li {
+  padding-block: var(--size-3, .75rem);
+  overflow-wrap: anywhere;
+}
+
+.roadmap li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.roadmap p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.roadmap p a {
+  color: inherit;
+}

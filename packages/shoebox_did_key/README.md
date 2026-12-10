@@ -17,20 +17,17 @@ gleam add shoebox_did shoebox_did_key
 
 ## Usage
 
+Parse a `did:key` identifier and resolve it to a DID document.
+
 ```gleam
 import shoebox_did as did
-import shoebox_did/document
 import shoebox_did/methods/key
-import shoebox_did/url
 
 pub fn main() {
-  let fingerprint = "z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"
-  let identifier = "did:key:" <> fingerprint
+  let identifier = "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"
   let assert Ok(subject) = did.parse(identifier)
-  let assert Ok(doc) = key.resolve(subject)
-  let assert Ok(id) = url.parse(identifier <> "#" <> fingerprint)
-  let assert Ok(method) = document.find_assertion_method(doc, id)
+  let assert Ok(document) = key.resolve(subject)
 
-  assert method.controller == subject
+  assert document.id == subject
 }
 ```

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Self-sovereign identity libraries for Gleam.">
+    <title>Shoebox · Identity libraries for Gleam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:ital,wght@0,400;1,400&amp;display=swap">
+    <link rel="stylesheet" href="https://unpkg.com/open-props@1.7.23/open-props.min.css">
+    <link rel="stylesheet" href="./style.css">
+  </head>
+
+  <body>
+    <div class="shell">
+
+      <nav aria-label="Main">
+        <a href="#usage">Usage</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="https://github.com/ghstf/shoebox">GitHub</a>
+        <a href="https://hexdocs.pm/shoebox/">API docs</a>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <h1>Shoebox</h1>
+          <p>A collection of self-sovereign identity libraries for Gleam.</p>
+          <span class="shoebox-sticker" aria-hidden="true"></span>
+        </header>
+
+        <section id="usage">
+          <h2>Usage</h2>
+          <p>Add Shoebox to your Gleam project.</p>
+          <pre><code>gleam add shoebox</code></pre>
+          <p>Parse a decentralized identifier (DID) and read its method.</p>
+          <!-- Highlighted with Shiki's Gleam grammar and Catppuccin Latte theme. -->
+          <pre class="shiki catppuccin-latte" style="color:#4c4f69" tabindex="0"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> shoebox</span><span style="color:#179299">/</span><span style="color:#4C4F69">did</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">pub</span><span style="color:#8839EF"> fn</span><span style="color:#1E66F5;font-style:italic"> main</span><span style="color:#4C4F69">() {</span></span>
+<span class="line"><span style="color:#8839EF">  let</span><span style="color:#8839EF"> assert</span><span style="color:#DF8E1D;font-style:italic"> Ok</span><span style="color:#4C4F69">(identifier) </span><span style="color:#179299">=</span><span style="color:#4C4F69"> did.</span><span style="color:#1E66F5;font-style:italic">parse</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">"did:example:alice"</span><span style="color:#4C4F69">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">  assert</span><span style="color:#4C4F69"> did.</span><span style="color:#1E66F5;font-style:italic">method</span><span style="color:#4C4F69">(identifier) </span><span style="color:#179299">==</span><span style="color:#40A02B"> "example"</span></span>
+<span class="line"><span style="color:#4C4F69">}</span></span></code></pre>
+        </section>
+
+        <section id="roadmap">
+          <h2>Roadmap</h2>
+
+          <h3>Released</h3>
+          <ul class="roadmap" role="list">
+            <li>
+              <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox_did"><code>shoebox_did</code></a>
+              <p><a href="https://www.w3.org/TR/did-1.0/">DID Core 1.0</a> · Partial spec coverage</p>
+            </li>
+          </ul>
+
+          <h3>Up next</h3>
+          <ul class="roadmap" role="list">
+            <li>
+              <code>shoebox_vc</code>
+              <p><a href="https://www.w3.org/TR/vc-data-model-2.0/">Verifiable Credentials Data Model 2.0</a></p>
+            </li>
+            <li>
+              <code>shoebox_vc_jose</code>
+              <p><a href="https://www.w3.org/TR/vc-jose-cose/">Securing Verifiable Credentials using JOSE and COSE</a></p>
+            </li>
+            <li>
+              <code>shoebox_oid4vci</code>
+              <p><a href="https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0-final.html">OpenID for Verifiable Credential Issuance 1.0</a></p>
+            </li>
+            <li>
+              <code>shoebox_oid4vp</code>
+              <p><a href="https://openid.net/specs/openid-4-verifiable-presentations-1_0-final.html">OpenID for Verifiable Presentations 1.0</a></p>
+            </li>
+          </ul>
+
+          <h3>Later</h3>
+          <ul class="roadmap" role="list">
+            <li>
+              <code>shoebox_vc_data_integrity</code>
+              <p><a href="https://www.w3.org/TR/vc-data-integrity/">Verifiable Credential Data Integrity 1.0</a>, with <a href="https://www.w3.org/TR/vc-di-eddsa/">EdDSA</a> and <a href="https://www.w3.org/TR/vc-di-ecdsa/">ECDSA</a> cryptosuites</p>
+            </li>
+            <li>
+              <code>shoebox_vc_status_list</code>
+              <p><a href="https://www.w3.org/TR/vc-bitstring-status-list/">Bitstring Status List 1.0</a></p>
+            </li>
+            <li>
+              <code>shoebox_sd_jwt</code>
+              <p><a href="https://www.rfc-editor.org/rfc/rfc9901.html">Selective Disclosure for JWTs (RFC 9901)</a></p>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        <a href="https://hex.pm/packages/shoebox">Shoebox on Hex</a>
+        <a href="https://github.com/ghstf/shoebox/blob/main/LICENSE">MIT license</a>
+      </footer>
+    </div>
+  </body>
+</html>

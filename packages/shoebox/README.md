@@ -6,11 +6,13 @@ _A collection of self-sovereign identity libraries for Gleam._
 
 ## Libraries
 
-- [`shoebox`](https://github.com/ghstf/shoebox/tree/main/packages/shoebox) — Umbrella package for the Shoebox libraries.
-- [`shoebox_did`](https://github.com/ghstf/shoebox/tree/main/packages/shoebox_did) — Parse decentralized identifiers, DID URLs, and DID documents.
+- [`shoebox`](https://hex.pm/packages/shoebox) — Umbrella package for the Shoebox libraries.
+- [`shoebox_did`](https://hex.pm/packages/shoebox_did) — Parse decentralized identifiers, DID URLs, and DID documents.
 
 ## Installation
 
 ```sh
 gleam add shoebox
 ```
+
+See the [Shoebox quick start](https://ghstf.github.io/shoebox/#usage) for a DID parsing example.

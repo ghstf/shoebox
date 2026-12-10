@@ -1,3 +1,17 @@
+## [shoebox_did-v0.2.0] - 2026-12-10
+
+### Features
+
+- Add assertion method lookup
+
+### Documentation
+
+- Add hex version badges to READMEs
+- Add examples to all public functions
+
+### Refactor
+
+- Separate document decoding from validation
 ## [shoebox_did-v0.1.0] - 2026-12-10
 
 ### Features
@@ -22,3 +36,7 @@
 
 - Explain parser invariants
 - Add package READMEs
+
+### Miscellaneous Tasks
+
+- Prepare shoebox_did v0.1.0

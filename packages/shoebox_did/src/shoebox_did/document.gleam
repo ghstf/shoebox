@@ -71,6 +71,21 @@ type DecodedVerificationRelationship {
   DecodedEmbedded(DecodedVerificationMethod)
 }
 
+type DecodedDocument {
+  DecodedDocument(
+    id: String,
+    controllers: List(String),
+    also_known_as: List(String),
+    verification_methods: List(DecodedVerificationMethod),
+    authentication: Option(List(DecodedVerificationRelationship)),
+    assertion_method: Option(List(DecodedVerificationRelationship)),
+    key_agreement: Option(List(DecodedVerificationRelationship)),
+    capability_invocation: Option(List(DecodedVerificationRelationship)),
+    capability_delegation: Option(List(DecodedVerificationRelationship)),
+    services: List(Service),
+  )
+}
+
 /// An error encountered while parsing a DID document.
 pub type ParseError {
   /// The JSON is malformed or a document field has the wrong shape.
@@ -120,158 +135,100 @@ pub type ParseError {
 /// assert shoebox_did.to_string(parsed.id) == "did:example:alice"
 /// ```
 pub fn parse(input: String) -> Result(Document, ParseError) {
-  let controller_decoder =
-    decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [
-      decode.list(decode.string),
-    ])
-
-  let jwk_decoder = {
-    use key_type <- decode.field("kty", decode.string)
-    use curve <- decode.field("crv", decode.string)
-    use x <- decode.field("x", decode.string)
-    // The presence of private key material is invalid, even if its value is null.
-    use has_private_key <- decode.optional_field(
-      "d",
-      False,
-      decode.map(decode.dynamic, fn(_) { True }),
-    )
-
-    decode.success(#(key_type, curve, x, has_private_key))
-  }
-
-  let verification_method_decoder = {
-    use id <- decode.field("id", decode.string)
-    use kind <- decode.field("type", decode.string)
-    use controller <- decode.field("controller", decode.string)
-    use jwk <- decode.field("publicKeyJwk", jwk_decoder)
-
-    decode.success(#(id, kind, controller, jwk))
-  }
-
-  let relationship_entry_decoder =
-    decode.one_of(decode.map(decode.string, DecodedReference), or: [
-      decode.map(verification_method_decoder, DecodedEmbedded),
-    ])
-  let relationship_decoder =
-    decode.map(decode.list(relationship_entry_decoder), Some)
-
-  let service_decoder = service_decoder()
-
-  let document_decoder = {
-    use id <- decode.field("id", decode.string)
-    use controllers <- decode.optional_field(
-      "controller",
-      [],
-      controller_decoder,
-    )
-    use also_known_as <- decode.optional_field(
-      "alsoKnownAs",
-      [],
-      decode.list(decode.string),
-    )
-    use verification_methods <- decode.optional_field(
-      "verificationMethod",
-      [],
-      decode.list(verification_method_decoder),
-    )
-    use authentication <- decode.optional_field(
-      "authentication",
-      None,
-      relationship_decoder,
-    )
-    use assertion_method <- decode.optional_field(
-      "assertionMethod",
-      None,
-      relationship_decoder,
-    )
-    use key_agreement <- decode.optional_field(
-      "keyAgreement",
-      None,
-      relationship_decoder,
-    )
-    use capability_invocation <- decode.optional_field(
-      "capabilityInvocation",
-      None,
-      relationship_decoder,
-    )
-    use capability_delegation <- decode.optional_field(
-      "capabilityDelegation",
-      None,
-      relationship_decoder,
-    )
-    use services <- decode.optional_field(
-      "service",
-      [],
-      decode.list(service_decoder),
-    )
-
-    decode.success(#(
-      id,
-      controllers,
-      also_known_as,
-      verification_methods,
-      authentication,
-      assertion_method,
-      key_agreement,
-      capability_invocation,
-      capability_delegation,
-      services,
-    ))
-  }
-
-  use
-    #(
-      id,
-      controllers,
-      also_known_as,
-      verification_methods,
-      authentication,
-      assertion_method,
-      key_agreement,
-      capability_invocation,
-      capability_delegation,
-      services,
-    )
-  <- result.try(
-    json.parse(input, document_decoder) |> result.map_error(InvalidJson),
+  use decoded <- result.try(
+    json.parse(input, document_decoder()) |> result.map_error(InvalidJson),
   )
-  use id <- result.try(did.parse(id) |> result.map_error(InvalidId))
+
+  validate_document(decoded)
+}
+
+fn document_decoder() -> decode.Decoder(DecodedDocument) {
+  use id <- decode.field("id", decode.string)
+  use controllers <- decode.optional_field(
+    "controller",
+    [],
+    one_or_many(decode.string),
+  )
+  use also_known_as <- decode.optional_field(
+    "alsoKnownAs",
+    [],
+    decode.list(decode.string),
+  )
+  use verification_methods <- decode.optional_field(
+    "verificationMethod",
+    [],
+    decode.list(verification_method_decoder()),
+  )
+  use authentication <- relationship_field("authentication")
+  use assertion_method <- relationship_field("assertionMethod")
+  use key_agreement <- relationship_field("keyAgreement")
+  use capability_invocation <- relationship_field("capabilityInvocation")
+  use capability_delegation <- relationship_field("capabilityDelegation")
+  use services <- decode.optional_field(
+    "service",
+    [],
+    decode.list(service_decoder()),
+  )
+
+  decode.success(DecodedDocument(
+    id: id,
+    controllers: controllers,
+    also_known_as: also_known_as,
+    verification_methods: verification_methods,
+    authentication: authentication,
+    assertion_method: assertion_method,
+    key_agreement: key_agreement,
+    capability_invocation: capability_invocation,
+    capability_delegation: capability_delegation,
+    services: services,
+  ))
+}
+
+fn validate_document(decoded: DecodedDocument) -> Result(Document, ParseError) {
+  use id <- result.try(did.parse(decoded.id) |> result.map_error(InvalidId))
   // Every validated bare DID is also a valid absolute DID URL.
   let assert Ok(base) = url.parse(did.to_string(id))
 
   use controllers <- result.try(
-    list.try_map(controllers, did.parse) |> result.map_error(InvalidController),
+    list.try_map(decoded.controllers, did.parse)
+    |> result.map_error(InvalidController),
   )
-  use also_known_as <- result.try(list.try_map(also_known_as, parse_alias))
+  use also_known_as <- result.try(list.try_map(
+    decoded.also_known_as,
+    parse_alias,
+  ))
   use verification_methods <- result.try(
-    list.try_map(verification_methods, parse_verification_method(base, _)),
+    list.try_map(decoded.verification_methods, parse_verification_method(
+      base,
+      _,
+    )),
   )
   use authentication <- result.try(parse_relationship(
     base,
     "authentication",
-    authentication,
+    decoded.authentication,
   ))
   use assertion_method <- result.try(parse_relationship(
     base,
     "assertionMethod",
-    assertion_method,
+    decoded.assertion_method,
   ))
   use key_agreement <- result.try(parse_relationship(
     base,
     "keyAgreement",
-    key_agreement,
+    decoded.key_agreement,
   ))
   use capability_invocation <- result.try(parse_relationship(
     base,
     "capabilityInvocation",
-    capability_invocation,
+    decoded.capability_invocation,
   ))
   use capability_delegation <- result.try(parse_relationship(
     base,
     "capabilityDelegation",
-    capability_delegation,
+    decoded.capability_delegation,
   ))
-  use services <- result.try(parse_services(base, services))
+  use services <- result.try(parse_services(base, decoded.services))
 
   Ok(Document(
     id: id,
@@ -287,6 +244,40 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   ))
 }
 
+fn relationship_field(
+  name: String,
+  next: fn(Option(List(DecodedVerificationRelationship))) -> decode.Decoder(a),
+) -> decode.Decoder(a) {
+  let entry =
+    decode.one_of(decode.map(decode.string, DecodedReference), or: [
+      decode.map(verification_method_decoder(), DecodedEmbedded),
+    ])
+  decode.optional_field(name, None, decode.map(decode.list(entry), Some), next)
+}
+
+fn verification_method_decoder() -> decode.Decoder(DecodedVerificationMethod) {
+  let jwk_decoder = {
+    use key_type <- decode.field("kty", decode.string)
+    use curve <- decode.field("crv", decode.string)
+    use x <- decode.field("x", decode.string)
+    // The presence of private key material is invalid, even if its value is null.
+    use has_private_key <- decode.optional_field(
+      "d",
+      False,
+      decode.map(decode.dynamic, fn(_) { True }),
+    )
+
+    decode.success(#(key_type, curve, x, has_private_key))
+  }
+
+  use id <- decode.field("id", decode.string)
+  use kind <- decode.field("type", decode.string)
+  use controller <- decode.field("controller", decode.string)
+  use jwk <- decode.field("publicKeyJwk", jwk_decoder)
+
+  decode.success(#(id, kind, controller, jwk))
+}
+
 fn parse_alias(value: String) -> Result(String, ParseError) {
   case is_absolute_uri(value) {
     True -> Ok(value)
@@ -294,39 +285,22 @@ fn parse_alias(value: String) -> Result(String, ParseError) {
   }
 }
 
-fn has_uri_scheme(value: String) -> Bool {
-  // The URI parser also accepts relative references, which have no scheme.
-  case uri.parse(value) {
-    Ok(uri.Uri(scheme: Some(_), ..)) -> True
-    _ -> False
-  }
-}
-
-fn is_absolute_uri(value: String) -> Bool {
-  // URI parsing can accept incomplete or non-hex percent escapes.
-  let assert Ok(invalid_escape) = regexp.from_string("%(?![0-9A-Fa-f]{2})")
-  has_uri_scheme(value) && !regexp.check(invalid_escape, value)
-}
-
 fn service_decoder() -> decode.Decoder(Service) {
-  let types =
-    decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [
-      decode.list(decode.string),
-    ])
   let endpoint =
     decode.one_of(decode.map(decode.string, EndpointUri), or: [
       decode.map(decode.dict(decode.string, decode.dynamic), EndpointObject),
     ])
-  let endpoints =
-    decode.one_of(decode.map(endpoint, fn(value) { [value] }), or: [
-      decode.list(endpoint),
-    ])
-
   use id <- decode.field("id", decode.string)
-  use types <- decode.field("type", types)
-  use endpoints <- decode.field("serviceEndpoint", endpoints)
+  use types <- decode.field("type", one_or_many(decode.string))
+  use endpoints <- decode.field("serviceEndpoint", one_or_many(endpoint))
 
   decode.success(Service(id: id, types: types, endpoints: endpoints))
+}
+
+fn one_or_many(item: decode.Decoder(a)) -> decode.Decoder(List(a)) {
+  decode.one_of(decode.map(item, fn(value) { [value] }), or: [
+    decode.list(item),
+  ])
 }
 
 fn parse_services(
@@ -406,16 +380,6 @@ fn parse_relationship(
   }
 }
 
-fn parse_did_reference(
-  base: DidUrl,
-  reference: String,
-) -> Result(DidUrl, url.ParseError) {
-  case reference {
-    "did:" <> _ -> url.parse(reference)
-    _ -> url.resolve_relative(base, reference)
-  }
-}
-
 fn parse_verification_method(
   base: DidUrl,
   fields: DecodedVerificationMethod,
@@ -439,6 +403,30 @@ fn parse_verification_method(
     Ok(_), Ok(_), #(key_type, curve, _, False) ->
       Error(UnsupportedJwk(key_type, curve))
     Error(error), _, _ -> Error(InvalidVerificationMethodId(error))
+  }
+}
+
+fn parse_did_reference(
+  base: DidUrl,
+  reference: String,
+) -> Result(DidUrl, url.ParseError) {
+  case reference {
+    "did:" <> _ -> url.parse(reference)
+    _ -> url.resolve_relative(base, reference)
+  }
+}
+
+fn is_absolute_uri(value: String) -> Bool {
+  // URI parsing can accept incomplete or non-hex percent escapes.
+  let assert Ok(invalid_escape) = regexp.from_string("%(?![0-9A-Fa-f]{2})")
+  has_uri_scheme(value) && !regexp.check(invalid_escape, value)
+}
+
+fn has_uri_scheme(value: String) -> Bool {
+  // The URI parser also accepts relative references, which have no scheme.
+  case uri.parse(value) {
+    Ok(uri.Uri(scheme: Some(_), ..)) -> True
+    _ -> False
   }
 }
 

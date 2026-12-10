@@ -8,7 +8,7 @@ _A collection of self-sovereign identity libraries for Gleam._
 
 ○ Unreleased · ◐ Released, partial spec coverage · ● Released, full spec coverage
 
-- ▸ ○ `shoebox_did` — [DID Core 1.0](https://www.w3.org/TR/did-1.0/)
+- ◐ `shoebox_did` — v0.1.0 · [DID Core 1.0](https://www.w3.org/TR/did-1.0/)
 - ▸ ○ `shoebox_vc` — [Verifiable Credentials Data Model 2.0](https://www.w3.org/TR/vc-data-model-2.0/)
 - ▸ ○ `shoebox_vc_jose` — [Securing Verifiable Credentials using JOSE and COSE](https://www.w3.org/TR/vc-jose-cose/)
 - ▸ ○ `shoebox_oid4vci` — [OpenID for Verifiable Credential Issuance 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0-final.html)

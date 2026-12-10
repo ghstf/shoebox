@@ -38,6 +38,10 @@ pub fn main() {
   parses_single_document_controller()
   parses_multiple_document_controllers()
   rejects_did_url_as_document_controller()
+  parses_document_verification_methods()
+  rejects_invalid_verification_method_json()
+  rejects_invalid_verification_method_id()
+  rejects_invalid_verification_method_controller()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -204,6 +208,7 @@ fn parses_minimal_document() {
 
   assert did.to_string(parsed.id) == "did:example:alice"
   assert parsed.controller == []
+  assert parsed.verification_methods == []
 }
 
 fn rejects_document_without_id() {
@@ -240,6 +245,62 @@ fn parses_multiple_document_controllers() {
 fn rejects_did_url_as_document_controller() {
   let input =
     "{\"id\":\"did:example:alice\",\"controller\":\"did:example:bob#key-1\"}"
+
+  assert document.parse(input)
+    == Error(document.InvalidController(did.InvalidMethodId))
+}
+
+fn parses_document_verification_methods() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [
+      {\"id\": \"did:example:alice#key-1\", \"type\": \"JsonWebKey2020\", \"controller\": \"did:example:alice\"},
+      {\"id\": \"did:example:alice#key-2\", \"type\": \"Multikey\", \"controller\": \"did:example:bob\"}
+    ]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+  let assert [first, second] = parsed.verification_methods
+
+  assert url.to_string(first.id) == "did:example:alice#key-1"
+  assert first.kind == "JsonWebKey2020"
+  assert did.to_string(first.controller) == "did:example:alice"
+  assert url.to_string(second.id) == "did:example:alice#key-2"
+  assert second.kind == "Multikey"
+  assert did.to_string(second.controller) == "did:example:bob"
+}
+
+fn rejects_invalid_verification_method_json() {
+  let non_array = "{\"id\":\"did:example:alice\",\"verificationMethod\":{}}"
+  let missing_type =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [{\"id\": \"did:example:alice#key-1\", \"controller\": \"did:example:alice\"}]
+  }"
+
+  let assert Error(document.InvalidJson(_)) = document.parse(non_array)
+  let assert Error(document.InvalidJson(_)) = document.parse(missing_type)
+
+  Nil
+}
+
+fn rejects_invalid_verification_method_id() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [{\"id\": \"did:example:alice#key#extra\", \"type\": \"Multikey\", \"controller\": \"did:example:alice\"}]
+  }"
+
+  assert document.parse(input)
+    == Error(document.InvalidVerificationMethodId(url.InvalidFragment))
+}
+
+fn rejects_invalid_verification_method_controller() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [{\"id\": \"did:example:alice#key-1\", \"type\": \"Multikey\", \"controller\": \"did:example:bob#key-2\"}]
+  }"
 
   assert document.parse(input)
     == Error(document.InvalidController(did.InvalidMethodId))

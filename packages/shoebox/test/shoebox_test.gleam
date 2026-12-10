@@ -34,4 +34,5 @@ pub fn main() {
   assert parsed.id == identifier
   let assert Ok(bob) = did.parse("did:example:bob")
   assert parsed.controller == [bob]
+  assert parsed.verification_methods == []
 }

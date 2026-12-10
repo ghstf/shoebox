@@ -48,6 +48,9 @@ pub fn main() {
   rejects_short_ed25519_public_key()
   rejects_padded_ed25519_public_key()
   rejects_private_jwk_material()
+  parses_authentication_references()
+  rejects_malformed_authentication_reference()
+  rejects_non_array_authentication()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -215,6 +218,7 @@ fn parses_minimal_document() {
   assert did.to_string(parsed.id) == "did:example:alice"
   assert parsed.controller == []
   assert parsed.verification_methods == []
+  assert parsed.authentication == []
 }
 
 fn rejects_document_without_id() {
@@ -418,4 +422,33 @@ fn rejects_private_jwk_material() {
     }"
 
   assert document.parse(input) == Error(document.PrivateJwkMaterial)
+}
+
+fn parses_authentication_references() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"authentication\": [\"#key-1\", \"did:example:bob#key-2\"]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+  let assert [relative, absolute] = parsed.authentication
+
+  assert url.to_string(relative) == "did:example:alice#key-1"
+  assert url.to_string(absolute) == "did:example:bob#key-2"
+}
+
+fn rejects_malformed_authentication_reference() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"authentication\":[\"#key#extra\"]}"
+
+  assert document.parse(input)
+    == Error(document.InvalidAuthenticationReference(url.InvalidFragment))
+}
+
+fn rejects_non_array_authentication() {
+  let input = "{\"id\":\"did:example:alice\",\"authentication\":\"#key-1\"}"
+
+  let assert Error(document.InvalidJson(_)) = document.parse(input)
+
+  Nil
 }

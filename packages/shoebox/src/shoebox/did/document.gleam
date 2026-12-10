@@ -14,7 +14,7 @@ pub type VerificationMaterial =
 pub type ParseError =
   document.ParseError
 
-/// Parses the subject, controllers, and verification methods of a JSON DID document.
+/// Parses a JSON DID document, including string authentication references.
 /// Verification methods require an Ed25519 public JWK.
 pub fn parse(input: String) -> Result(Document, ParseError) {
   document.parse(input)

@@ -9,12 +9,13 @@ import gleam/json
 import gleam/list
 import gleam/result
 
-/// A DID document with its subject, controllers, and verification methods.
+/// A DID document with its subject, controllers, keys, and authentication references.
 pub type Document {
   Document(
     id: Did,
     controller: List(Did),
     verification_methods: List(VerificationMethod),
+    authentication: List(DidUrl),
   )
 }
 
@@ -34,9 +35,11 @@ pub type ParseError {
   InvalidPublicKey(key: String)
   /// A public JWK contains the private `d` field.
   PrivateJwkMaterial
+  /// An authentication reference is an invalid DID URL.
+  InvalidAuthenticationReference(url.ParseError)
 }
 
-/// Parses the subject, controllers, and verification methods of a JSON DID document.
+/// Parses a JSON DID document, including string authentication references.
 /// Verification methods require an Ed25519 public JWK.
 pub fn parse(input: String) -> Result(Document, ParseError) {
   let controller_decoder =
@@ -79,10 +82,16 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       decode.list(verification_method_decoder),
     )
 
-    decode.success(#(id, controllers, verification_methods))
+    use authentication <- decode.optional_field(
+      "authentication",
+      [],
+      decode.list(decode.string),
+    )
+
+    decode.success(#(id, controllers, verification_methods, authentication))
   }
 
-  use #(id, controllers, verification_methods) <- result.try(
+  use #(id, controllers, verification_methods, authentication) <- result.try(
     json.parse(input, document_decoder) |> result.map_error(InvalidJson),
   )
   use id <- result.try(did.parse(id) |> result.map_error(InvalidId))
@@ -94,10 +103,15 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   use verification_methods <- result.try(
     list.try_map(verification_methods, parse_verification_method(base, _)),
   )
+  use authentication <- result.try(
+    list.try_map(authentication, parse_did_reference(base, _))
+    |> result.map_error(InvalidAuthenticationReference),
+  )
   Ok(Document(
     id: id,
     controller: controllers,
     verification_methods: verification_methods,
+    authentication: authentication,
   ))
 }
 
@@ -122,12 +136,7 @@ fn parse_verification_method(
 ) -> Result(VerificationMethod, ParseError) {
   let #(id, kind, controller, jwk) = fields
 
-  let parsed_id = case id {
-    "did:" <> _ -> url.parse(id)
-    _ -> url.resolve_relative(base, id)
-  }
-
-  case parsed_id, did.parse(controller), jwk {
+  case parse_did_reference(base, id), did.parse(controller), jwk {
     Ok(_), Ok(_), #(_, _, _, True) -> Error(PrivateJwkMaterial)
     Ok(id), Ok(controller), #("OKP", "Ed25519", x, False) ->
       case valid_ed25519_public_key(x) {
@@ -153,5 +162,15 @@ fn valid_ed25519_public_key(encoded: String) -> Bool {
       bit_array.byte_size(bytes) == 32
       && bit_array.base64_url_encode(bytes, False) == encoded
     Error(_) -> False
+  }
+}
+
+fn parse_did_reference(
+  base: DidUrl,
+  reference: String,
+) -> Result(DidUrl, url.ParseError) {
+  case reference {
+    "did:" <> _ -> url.parse(reference)
+    _ -> url.resolve_relative(base, reference)
   }
 }

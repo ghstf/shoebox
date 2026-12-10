@@ -7,16 +7,50 @@ import gleam/bit_array
 import gleam/dynamic/decode
 import gleam/json
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 
-/// A DID document with its subject, controllers, keys, and authentication references.
+/// A DID document with its subject, controllers, and verification relationships.
 pub type Document {
   Document(
     id: Did,
     controller: List(Did),
     verification_methods: List(VerificationMethod),
-    authentication: List(DidUrl),
+    authentication: List(VerificationRelationship),
+    assertion_method: List(VerificationRelationship),
+    key_agreement: List(VerificationRelationship),
+    capability_invocation: List(VerificationRelationship),
+    capability_delegation: List(VerificationRelationship),
   )
+}
+
+/// A verification method and its public key material.
+pub type VerificationMethod {
+  VerificationMethod(
+    id: DidUrl,
+    kind: String,
+    controller: Did,
+    material: VerificationMaterial,
+  )
+}
+
+type DecodedVerificationMethod =
+  #(String, String, String, #(String, String, String, Bool))
+
+/// Public key material supported by the document parser.
+pub type VerificationMaterial {
+  Ed25519Jwk(x: String)
+}
+
+/// An entry in a verification relationship.
+pub type VerificationRelationship {
+  Reference(DidUrl)
+  Embedded(VerificationMethod)
+}
+
+type DecodedVerificationRelationship {
+  DecodedReference(String)
+  DecodedEmbedded(DecodedVerificationMethod)
 }
 
 /// An error encountered while parsing a DID document.
@@ -37,10 +71,16 @@ pub type ParseError {
   PrivateJwkMaterial
   /// An authentication reference is an invalid DID URL.
   InvalidAuthenticationReference(url.ParseError)
+  /// A reference in the named relationship is an invalid DID URL.
+  InvalidVerificationRelationshipReference(
+    property: String,
+    error: url.ParseError,
+  )
+  /// The named verification relationship is present but empty.
+  EmptyVerificationRelationship(property: String)
 }
 
-/// Parses a JSON DID document, including string authentication references.
-/// Verification methods require an Ed25519 public JWK.
+/// Parses a JSON DID document, including references and embedded methods.
 pub fn parse(input: String) -> Result(Document, ParseError) {
   let controller_decoder =
     decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [
@@ -59,15 +99,22 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
 
     decode.success(#(key_type, curve, x, has_private_key))
   }
+
   let verification_method_decoder = {
     use id <- decode.field("id", decode.string)
     use kind <- decode.field("type", decode.string)
     use controller <- decode.field("controller", decode.string)
-
     use jwk <- decode.field("publicKeyJwk", jwk_decoder)
 
     decode.success(#(id, kind, controller, jwk))
   }
+
+  let relationship_entry_decoder =
+    decode.one_of(decode.map(decode.string, DecodedReference), or: [
+      decode.map(verification_method_decoder, DecodedEmbedded),
+    ])
+  let relationship_decoder =
+    decode.map(decode.list(relationship_entry_decoder), Some)
 
   let document_decoder = {
     use id <- decode.field("id", decode.string)
@@ -81,58 +128,145 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       [],
       decode.list(verification_method_decoder),
     )
-
     use authentication <- decode.optional_field(
       "authentication",
-      [],
-      decode.list(decode.string),
+      None,
+      relationship_decoder,
+    )
+    use assertion_method <- decode.optional_field(
+      "assertionMethod",
+      None,
+      relationship_decoder,
+    )
+    use key_agreement <- decode.optional_field(
+      "keyAgreement",
+      None,
+      relationship_decoder,
+    )
+    use capability_invocation <- decode.optional_field(
+      "capabilityInvocation",
+      None,
+      relationship_decoder,
+    )
+    use capability_delegation <- decode.optional_field(
+      "capabilityDelegation",
+      None,
+      relationship_decoder,
     )
 
-    decode.success(#(id, controllers, verification_methods, authentication))
+    decode.success(#(
+      id,
+      controllers,
+      verification_methods,
+      authentication,
+      assertion_method,
+      key_agreement,
+      capability_invocation,
+      capability_delegation,
+    ))
   }
 
-  use #(id, controllers, verification_methods, authentication) <- result.try(
+  use
+    #(
+      id,
+      controllers,
+      verification_methods,
+      authentication,
+      assertion_method,
+      key_agreement,
+      capability_invocation,
+      capability_delegation,
+    )
+  <- result.try(
     json.parse(input, document_decoder) |> result.map_error(InvalidJson),
   )
   use id <- result.try(did.parse(id) |> result.map_error(InvalidId))
+  let assert Ok(base) = url.parse(did.to_string(id))
+
   use controllers <- result.try(
     list.try_map(controllers, did.parse) |> result.map_error(InvalidController),
   )
-  // A validated bare DID is also a valid absolute DID URL.
-  let assert Ok(base) = url.parse(did.to_string(id))
   use verification_methods <- result.try(
     list.try_map(verification_methods, parse_verification_method(base, _)),
   )
-  use authentication <- result.try(
-    list.try_map(authentication, parse_did_reference(base, _))
-    |> result.map_error(InvalidAuthenticationReference),
-  )
+  use authentication <- result.try(parse_relationship(
+    base,
+    "authentication",
+    authentication,
+  ))
+  use assertion_method <- result.try(parse_relationship(
+    base,
+    "assertionMethod",
+    assertion_method,
+  ))
+  use key_agreement <- result.try(parse_relationship(
+    base,
+    "keyAgreement",
+    key_agreement,
+  ))
+  use capability_invocation <- result.try(parse_relationship(
+    base,
+    "capabilityInvocation",
+    capability_invocation,
+  ))
+  use capability_delegation <- result.try(parse_relationship(
+    base,
+    "capabilityDelegation",
+    capability_delegation,
+  ))
+
   Ok(Document(
     id: id,
     controller: controllers,
     verification_methods: verification_methods,
     authentication: authentication,
+    assertion_method: assertion_method,
+    key_agreement: key_agreement,
+    capability_invocation: capability_invocation,
+    capability_delegation: capability_delegation,
   ))
 }
 
-/// A verification method and its public key material.
-pub type VerificationMethod {
-  VerificationMethod(
-    id: DidUrl,
-    kind: String,
-    controller: Did,
-    material: VerificationMaterial,
-  )
+fn parse_relationship(
+  base: DidUrl,
+  property: String,
+  entries: Option(List(DecodedVerificationRelationship)),
+) -> Result(List(VerificationRelationship), ParseError) {
+  case entries {
+    None -> Ok([])
+    Some([]) -> Error(EmptyVerificationRelationship(property))
+    Some(entries) ->
+      list.try_map(entries, fn(entry) {
+        case entry {
+          DecodedReference(reference) ->
+            parse_did_reference(base, reference)
+            |> result.map(Reference)
+            |> result.map_error(fn(error) {
+              case property {
+                "authentication" -> InvalidAuthenticationReference(error)
+                _ -> InvalidVerificationRelationshipReference(property, error)
+              }
+            })
+          DecodedEmbedded(fields) ->
+            parse_verification_method(base, fields) |> result.map(Embedded)
+        }
+      })
+  }
 }
 
-/// Public key material supported by the document parser.
-pub type VerificationMaterial {
-  Ed25519Jwk(x: String)
+fn parse_did_reference(
+  base: DidUrl,
+  reference: String,
+) -> Result(DidUrl, url.ParseError) {
+  case reference {
+    "did:" <> _ -> url.parse(reference)
+    _ -> url.resolve_relative(base, reference)
+  }
 }
 
 fn parse_verification_method(
   base: DidUrl,
-  fields: #(String, String, String, #(String, String, String, Bool)),
+  fields: DecodedVerificationMethod,
 ) -> Result(VerificationMethod, ParseError) {
   let #(id, kind, controller, jwk) = fields
 
@@ -162,15 +296,5 @@ fn valid_ed25519_public_key(encoded: String) -> Bool {
       bit_array.byte_size(bytes) == 32
       && bit_array.base64_url_encode(bytes, False) == encoded
     Error(_) -> False
-  }
-}
-
-fn parse_did_reference(
-  base: DidUrl,
-  reference: String,
-) -> Result(DidUrl, url.ParseError) {
-  case reference {
-    "did:" <> _ -> url.parse(reference)
-    _ -> url.resolve_relative(base, reference)
   }
 }

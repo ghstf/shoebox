@@ -51,6 +51,10 @@ pub fn main() {
   parses_authentication_references()
   rejects_malformed_authentication_reference()
   rejects_non_array_authentication()
+  parses_mixed_authentication_methods()
+  parses_verification_relationships_separately()
+  rejects_empty_authentication()
+  rejects_unsupported_relationship_references()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -219,6 +223,10 @@ fn parses_minimal_document() {
   assert parsed.controller == []
   assert parsed.verification_methods == []
   assert parsed.authentication == []
+  assert parsed.assertion_method == []
+  assert parsed.key_agreement == []
+  assert parsed.capability_invocation == []
+  assert parsed.capability_delegation == []
 }
 
 fn rejects_document_without_id() {
@@ -431,7 +439,8 @@ fn parses_authentication_references() {
     \"authentication\": [\"#key-1\", \"did:example:bob#key-2\"]
   }"
   let assert Ok(parsed) = document.parse(input)
-  let assert [relative, absolute] = parsed.authentication
+  let assert [document.Reference(relative), document.Reference(absolute)] =
+    parsed.authentication
 
   assert url.to_string(relative) == "did:example:alice#key-1"
   assert url.to_string(absolute) == "did:example:bob#key-2"
@@ -451,4 +460,71 @@ fn rejects_non_array_authentication() {
   let assert Error(document.InvalidJson(_)) = document.parse(input)
 
   Nil
+}
+
+fn parses_mixed_authentication_methods() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"authentication\": [
+      \"#key-1\",
+      {
+        \"id\": \"#embedded\",
+        \"type\": \"JsonWebKey2020\",
+        \"controller\": \"did:example:alice\",
+        \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+      }
+    ]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+  let assert [document.Reference(reference), document.Embedded(method)] =
+    parsed.authentication
+
+  assert url.to_string(reference) == "did:example:alice#key-1"
+  assert url.to_string(method.id) == "did:example:alice#embedded"
+  assert method.controller == parsed.id
+}
+
+fn parses_verification_relationships_separately() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"assertionMethod\": [\"#assertion\"],
+    \"keyAgreement\": [\"#agreement\"],
+    \"capabilityInvocation\": [\"#invocation\"],
+    \"capabilityDelegation\": [\"#delegation\"]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+  let assert [document.Reference(assertion)] = parsed.assertion_method
+  let assert [document.Reference(agreement)] = parsed.key_agreement
+  let assert [document.Reference(invocation)] = parsed.capability_invocation
+  let assert [document.Reference(delegation)] = parsed.capability_delegation
+
+  assert parsed.authentication == []
+  assert url.to_string(assertion) == "did:example:alice#assertion"
+  assert url.to_string(agreement) == "did:example:alice#agreement"
+  assert url.to_string(invocation) == "did:example:alice#invocation"
+  assert url.to_string(delegation) == "did:example:alice#delegation"
+}
+
+fn rejects_empty_authentication() {
+  let input = "{\"id\":\"did:example:alice\",\"authentication\":[]}"
+
+  assert document.parse(input)
+    == Error(document.EmptyVerificationRelationship("authentication"))
+}
+
+fn rejects_unsupported_relationship_references() {
+  let authority =
+    "{\"id\":\"did:example:alice\",\"authentication\":[\"//example.org/key\"]}"
+  let external =
+    "{\"id\":\"did:example:alice\",\"assertionMethod\":[\"https://example.org/key\"]}"
+
+  assert document.parse(authority)
+    == Error(document.InvalidAuthenticationReference(url.InvalidPath))
+  assert document.parse(external)
+    == Error(document.InvalidVerificationRelationshipReference(
+      "assertionMethod",
+      url.InvalidPath,
+    ))
 }

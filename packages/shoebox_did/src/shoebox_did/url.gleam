@@ -74,6 +74,7 @@ pub type ParseError {
 
 /// Parses an absolute DID URL.
 pub fn parse(input: String) -> Result(DidUrl, ParseError) {
+  // Split off the fragment first because it can contain literal '?' and '/'.
   let #(rest, fragment) = case string.split_once(input, on: "#") {
     Ok(#(rest, fragment)) -> #(rest, Some(fragment))
     Error(_) -> #(input, None)
@@ -145,6 +146,7 @@ pub fn resolve_relative(
 
   case parse(input) {
     Error(error) -> Error(error)
+    // A pathless reference inherits the base query if it supplies none.
     Ok(DidUrl(path: None, query: query, fragment: fragment, ..)) ->
       Ok(
         DidUrl(..base, query: option.or(query, base.query), fragment: fragment),
@@ -181,6 +183,7 @@ fn normalize_segments(
 ) -> List(String) {
   case remaining {
     [] -> list.reverse(reversed)
+    // A final dot segment leaves a trailing slash after normalization.
     ["."] -> list.reverse(["", ..reversed])
     [".."] -> list.reverse(["", ..list.drop(reversed, 1)])
     [".", ..rest] -> normalize_segments(rest, reversed)

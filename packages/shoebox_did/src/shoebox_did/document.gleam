@@ -91,6 +91,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     use key_type <- decode.field("kty", decode.string)
     use curve <- decode.field("crv", decode.string)
     use x <- decode.field("x", decode.string)
+    // The presence of private key material is invalid, even if its value is null.
     use has_private_key <- decode.optional_field(
       "d",
       False,
@@ -181,6 +182,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     json.parse(input, document_decoder) |> result.map_error(InvalidJson),
   )
   use id <- result.try(did.parse(id) |> result.map_error(InvalidId))
+  // Every validated bare DID is also a valid absolute DID URL.
   let assert Ok(base) = url.parse(did.to_string(id))
 
   use controllers <- result.try(
@@ -293,6 +295,7 @@ fn parse_verification_method(
 fn valid_ed25519_public_key(encoded: String) -> Bool {
   case bit_array.base64_url_decode(encoded) {
     Ok(bytes) ->
+      // Re-encoding enforces the unpadded base64url spelling.
       bit_array.byte_size(bytes) == 32
       && bit_array.base64_url_encode(bytes, False) == encoded
     Error(_) -> False

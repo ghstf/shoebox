@@ -1,0 +1,21 @@
+name = "shoebox_did_key"
+version = "0.1.0"
+gleam = ">= 1.19.2 and < 2.0.0"
+description = "Resolve Ed25519 did:key identifiers to Shoebox DID documents."
+licences = ["MIT"]
+
+[repository]
+type = "github"
+user = "ghstf"
+repo = "shoebox"
+path = "packages/shoebox_did_key"
+tag_prefix = "shoebox_did_key-"
+
+[dependencies]
+gleam_stdlib = ">= 1.3.1 and < 2.0.0"
+shoebox_did = { path = "../shoebox_did" }
+yabase = ">= 0.25.0 and < 0.26.0"
+
+[dev_dependencies]
+gleedoc = ">= 1.2.0 and < 2.0.0"
+gleeunit = ">= 1.11.0 and < 2.0.0"

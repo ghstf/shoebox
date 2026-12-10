@@ -2,6 +2,8 @@
 
 _Ed25519 did:key resolution for Gleam._
 
+![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_did_key?style=for-the-badge&color=%23ffaff3)
+
 Resolve base58btc Ed25519 `did:key` identifiers offline. The resulting DID
 document exposes the public key as a JWK for signing relationships.
 

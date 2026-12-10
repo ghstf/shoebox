@@ -173,8 +173,149 @@ pre {
   font-size: var(--font-size-0, .875rem);
 }
 
-pre.shiki {
+pre.shiki,
+#did-json {
   background: var(--lilac);
+}
+
+.demo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  border-block-end: 1px solid var(--rule);
+}
+
+.demo-tabs [role="tab"] {
+  margin-block-end: -1px;
+  padding: .5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: .75rem .75rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+}
+
+.demo-tabs [aria-selected="true"] {
+  border-color: var(--rule);
+  border-block-end-color: var(--lilac);
+  background: var(--lilac);
+}
+
+.did-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.did-demo label {
+  font-weight: 650;
+}
+
+.did-demo textarea,
+.did-demo input {
+  display: block;
+  inline-size: 100%;
+  margin-block: .5rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: .875rem/1.55 "IBM Plex Mono", monospace;
+}
+
+.did-demo textarea {
+  resize: vertical;
+}
+
+.did-actions {
+  min-inline-size: 0;
+  margin: 0 0 .85rem;
+  padding: 0;
+  border: 0;
+}
+
+.did-reference {
+  margin-block-start: 1.25rem;
+}
+
+.did-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.did-buttons button {
+  padding: .35em .75em;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.did-buttons button[aria-pressed="true"] {
+  background: var(--lilac);
+  border-color: var(--link);
+}
+
+.did-buttons button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.did-demo pre {
+  min-block-size: 5rem;
+  max-block-size: 24rem;
+  overflow: auto;
+  white-space: pre;
+}
+
+#did-url-components {
+  inline-size: 100%;
+  margin-block: .5rem;
+  table-layout: fixed;
+  border: 1px solid #cde8ed;
+  border-spacing: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #f4fcfe;
+  font-size: .875rem;
+}
+
+#did-url-components th,
+#did-url-components td {
+  padding: .65rem .85rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+#did-url-components th {
+  inline-size: 6rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+#did-url-components td {
+  font-family: "IBM Plex Mono", monospace;
+  overflow-wrap: anywhere;
+}
+
+#did-url-components tr + tr > * {
+  border-block-start: 1px solid #cde8ed;
+}
+
+#did-status {
+  margin-block: .5rem 0;
+  color: var(--muted);
+}
+
+#did-status:empty {
+  margin: 0;
 }
 
 .roadmap {

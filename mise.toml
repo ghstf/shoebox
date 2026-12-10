@@ -2,6 +2,7 @@
 gleam = "1.19.2"
 erlang = "28"
 git-cliff = "2.14.2"
+node = "24.22.2"
 
 [tasks.check]
 description = "Check and test each package"
@@ -95,3 +96,11 @@ run = '''
   fi
   git-cliff "${args[@]}"
 '''
+
+[tasks."docs:build"]
+description = "Build the JavaScript resolver for the Shoebox website"
+dir = "docs"
+run = """
+gleam build &&
+  npx --yes esbuild@0.28.2 site/js/try-it.mjs --bundle --minify --format=iife --target=es2022 --banner:js='/*! Generated from docs/site/js/try-it.mjs. */' --outfile=site/js/try-it.js
+"""

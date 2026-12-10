@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'packages/shoebox_did/**'
+      - 'packages/shoebox_did_key/**'
+      - 'mise.toml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -18,6 +21,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
+    env:
+      MISE_ENABLE_TOOLS: gleam, node
     permissions:
       contents: read
       pages: write
@@ -30,8 +35,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
+      - uses: jdx/mise-action@v5
+      - name: Build browser resolver
+        run: mise run docs:build
+      - name: Stage static site
+        run: |
+          mkdir -p "$RUNNER_TEMP/shoebox-site/js"
+          cp docs/site/{index.html,style.css} "$RUNNER_TEMP/shoebox-site/"
+          cp docs/site/js/try-it.js "$RUNNER_TEMP/shoebox-site/js/"
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: docs
+          path: ${{ runner.temp }}/shoebox-site
       - uses: actions/deploy-pages@v4
         id: deployment

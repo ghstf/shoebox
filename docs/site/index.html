@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,9 +14,9 @@
 
   <body>
     <div class="shell">
-
       <nav aria-label="Main">
         <a href="#usage">Usage</a>
+        <a href="#try-it">Try it</a>
         <a href="#roadmap">Roadmap</a>
         <a href="https://github.com/ghstf/shoebox">GitHub</a>
         <a href="https://hexdocs.pm/shoebox/">API docs</a>
@@ -43,6 +42,46 @@
 <span class="line"></span>
 <span class="line"><span style="color:#8839EF">  assert</span><span style="color:#4C4F69"> did.</span><span style="color:#1E66F5;font-style:italic">method</span><span style="color:#4C4F69">(identifier) </span><span style="color:#179299">==</span><span style="color:#40A02B"> "example"</span></span>
 <span class="line"><span style="color:#4C4F69">}</span></span></code></pre>
+        </section>
+
+        <section id="try-it">
+          <h2>Try it</h2>
+          <div class="demo-tabs" role="tablist" aria-label="Demos">
+            <button id="did-key-tab" type="button" role="tab" aria-selected="true" aria-controls="did-key-demo">Resolve a did:key</button>
+          </div>
+          <div id="did-key-demo" role="tabpanel" aria-labelledby="did-key-tab">
+            <div class="did-demo">
+              <div>
+                <label for="did-input">Identifier</label>
+                <textarea id="did-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="did-status" disabled>did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK</textarea>
+                <div class="did-reference" hidden>
+                  <label for="did-reference">DID URL or relative reference</label>
+                  <input id="did-reference" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="did-status">
+                </div>
+                <p id="did-status" role="status"></p>
+                <noscript>Enable JavaScript to use the resolver.</noscript>
+              </div>
+              <div>
+                <fieldset class="did-actions" aria-label="Output view" disabled>
+                  <div class="did-buttons">
+                    <button type="button" data-action="document" aria-pressed="true">DID document</button>
+                    <button type="button" data-action="assertion" aria-pressed="false">Find assertion method</button>
+                    <button type="button" data-action="url" aria-pressed="false">Inspect DID URL</button>
+                  </div>
+                </fieldset>
+                <span id="did-output-label" hidden>DID document</span>
+                <pre id="did-json" tabindex="0" role="region" aria-labelledby="did-output-label"><code id="did-output"></code></pre>
+                <table id="did-url-components" aria-labelledby="did-output-label" hidden>
+                  <tbody>
+                    <tr><th scope="row">Base DID</th><td data-component="did"></td></tr>
+                    <tr><th scope="row">Path</th><td data-component="path"></td></tr>
+                    <tr><th scope="row">Query</th><td data-component="query"></td></tr>
+                    <tr><th scope="row">Fragment</th><td data-component="fragment"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section id="roadmap">
@@ -99,5 +138,7 @@
         <a href="https://github.com/ghstf/shoebox/blob/main/LICENSE">MIT license</a>
       </footer>
     </div>
+
+    <script defer src="./js/try-it.js"></script>
   </body>
 </html>

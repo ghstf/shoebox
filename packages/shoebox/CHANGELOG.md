@@ -1,3 +1,18 @@
+## [shoebox-v0.2.0] - 2026-12-10
+
+### Features
+
+- Add assertion method lookup
+- Add standalone Ed25519 resolver
+
+### Documentation
+
+- Add hex version badges to READMEs
+- Add examples to all public functions
+
+### Testing
+
+- Remove redundant wrapper tests
 ## [shoebox-v0.1.0] - 2026-12-10
 
 ### Features
@@ -25,3 +40,4 @@
 ### Miscellaneous Tasks
 
 - Prepare shoebox_did v0.1.0
+- Prepare shoebox v0.1.0

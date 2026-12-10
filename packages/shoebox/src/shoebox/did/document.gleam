@@ -14,6 +14,12 @@ pub type VerificationMaterial =
 pub type VerificationRelationship =
   document.VerificationRelationship
 
+pub type Service =
+  document.Service
+
+pub type ServiceEndpoint =
+  document.ServiceEndpoint
+
 pub type ParseError =
   document.ParseError
 

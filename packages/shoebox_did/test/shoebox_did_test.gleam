@@ -58,6 +58,9 @@ pub fn main() {
   parses_absolute_document_aliases()
   rejects_relative_document_alias()
   rejects_malformed_document_alias()
+  parses_service_endpoint_shapes()
+  rejects_duplicate_resolved_service_ids()
+  rejects_invalid_service_endpoints()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -225,6 +228,7 @@ fn parses_minimal_document() {
   assert did.to_string(parsed.id) == "did:example:alice"
   assert parsed.controller == []
   assert parsed.also_known_as == []
+  assert parsed.services == []
   assert parsed.verification_methods == []
   assert parsed.authentication == []
   assert parsed.assertion_method == []
@@ -559,4 +563,74 @@ fn rejects_malformed_document_alias() {
 
   assert document.parse(input)
     == Error(document.InvalidAlsoKnownAs("https://example.com/alice%2"))
+}
+
+fn parses_service_endpoint_shapes() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"service\": [
+      {
+        \"id\": \"#profile\",
+        \"type\": \"LinkedDomains\",
+        \"serviceEndpoint\": \"https://example.com/alice\"
+      },
+      {
+        \"id\": \"https://example.com/inbox\",
+        \"type\": [\"Inbox\", \"Mail\"],
+        \"serviceEndpoint\": {\"uri\": \"mailto:alice@example.com\"}
+      },
+      {
+        \"id\": \"services/chat\",
+        \"type\": \"Chat\",
+        \"serviceEndpoint\": [\"https://example.com/chat\", {\"priority\": 1}]
+      }
+    ]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+  let assert [website, inbox, chat] = parsed.services
+
+  assert website.id == "did:example:alice#profile"
+  assert website.types == ["LinkedDomains"]
+  assert website.endpoints
+    == [document.EndpointUri("https://example.com/alice")]
+  assert inbox.id == "https://example.com/inbox"
+  assert inbox.types == ["Inbox", "Mail"]
+  let assert [document.EndpointObject(_)] = inbox.endpoints
+  assert chat.id == "did:example:alice/services/chat"
+  let assert [
+    document.EndpointUri("https://example.com/chat"),
+    document.EndpointObject(_),
+  ] = chat.endpoints
+  Nil
+}
+
+fn rejects_duplicate_resolved_service_ids() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"service\": [
+      {\"id\": \"#profile\", \"type\": \"Example\", \"serviceEndpoint\": \"https://example.com\"},
+      {\"id\": \"did:example:alice#profile\", \"type\": \"Example\", \"serviceEndpoint\": {}}
+    ]
+  }"
+
+  assert document.parse(input)
+    == Error(document.DuplicateServiceId("did:example:alice#profile"))
+}
+
+fn rejects_invalid_service_endpoints() {
+  let parse = fn(endpoint) { document.parse("{
+      \"id\": \"did:example:alice\",
+      \"service\": [{\"id\": \"#profile\", \"type\": \"Example\", \"serviceEndpoint\": " <> endpoint <> "}]
+    }") }
+
+  assert parse("[]")
+    == Error(document.EmptyServiceEndpoints("did:example:alice#profile"))
+  assert parse("\"profiles/alice\"")
+    == Error(document.InvalidServiceEndpoint("profiles/alice"))
+  assert parse("\"https://example.com/%zz\"")
+    == Error(document.InvalidServiceEndpoint("https://example.com/%zz"))
+  let assert Error(document.InvalidJson(_)) = parse("[42]")
+  Nil
 }

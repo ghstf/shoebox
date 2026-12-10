@@ -4,12 +4,15 @@ import shoebox_did.{type Did} as did
 import shoebox_did/url.{type DidUrl}
 
 import gleam/bit_array
+import gleam/dict.{type Dict}
+import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/regexp
 import gleam/result
+import gleam/set
 import gleam/uri
 
 /// A DID document with its subject, controllers, and verification relationships.
@@ -24,7 +27,19 @@ pub type Document {
     key_agreement: List(VerificationRelationship),
     capability_invocation: List(VerificationRelationship),
     capability_delegation: List(VerificationRelationship),
+    services: List(Service),
   )
+}
+
+/// A service advertised by the DID document.
+pub type Service {
+  Service(id: String, types: List(String), endpoints: List(ServiceEndpoint))
+}
+
+/// A service endpoint URI or a service-specific JSON object.
+pub type ServiceEndpoint {
+  EndpointUri(String)
+  EndpointObject(Dict(String, Dynamic))
 }
 
 /// A verification method and its public key material.
@@ -83,6 +98,14 @@ pub type ParseError {
   )
   /// The named verification relationship is present but empty.
   EmptyVerificationRelationship(property: String)
+  /// A service identifier is not a supported URI reference.
+  InvalidServiceId(value: String)
+  /// More than one service has the same resolved identifier.
+  DuplicateServiceId(id: String)
+  /// A string service endpoint is not an absolute URI.
+  InvalidServiceEndpoint(value: String)
+  /// A service endpoint array contains no entries.
+  EmptyServiceEndpoints(id: String)
 }
 
 /// Parses a JSON DID document, including references and embedded methods.
@@ -121,6 +144,8 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     ])
   let relationship_decoder =
     decode.map(decode.list(relationship_entry_decoder), Some)
+
+  let service_decoder = service_decoder()
 
   let document_decoder = {
     use id <- decode.field("id", decode.string)
@@ -164,6 +189,11 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       None,
       relationship_decoder,
     )
+    use services <- decode.optional_field(
+      "service",
+      [],
+      decode.list(service_decoder),
+    )
 
     decode.success(#(
       id,
@@ -175,6 +205,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       key_agreement,
       capability_invocation,
       capability_delegation,
+      services,
     ))
   }
 
@@ -189,6 +220,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       key_agreement,
       capability_invocation,
       capability_delegation,
+      services,
     )
   <- result.try(
     json.parse(input, document_decoder) |> result.map_error(InvalidJson),
@@ -229,6 +261,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     "capabilityDelegation",
     capability_delegation,
   ))
+  use services <- result.try(parse_services(base, services))
 
   Ok(Document(
     id: id,
@@ -240,15 +273,99 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     key_agreement: key_agreement,
     capability_invocation: capability_invocation,
     capability_delegation: capability_delegation,
+    services: services,
   ))
 }
 
 fn parse_alias(value: String) -> Result(String, ParseError) {
-  // The URI parser accepts relative references and malformed percent escapes.
+  case is_absolute_uri(value) {
+    True -> Ok(value)
+    False -> Error(InvalidAlsoKnownAs(value))
+  }
+}
+
+fn has_uri_scheme(value: String) -> Bool {
+  // The URI parser also accepts relative references, which have no scheme.
+  case uri.parse(value) {
+    Ok(uri.Uri(scheme: Some(_), ..)) -> True
+    _ -> False
+  }
+}
+
+fn is_absolute_uri(value: String) -> Bool {
+  // URI parsing can accept incomplete or non-hex percent escapes.
   let assert Ok(invalid_escape) = regexp.from_string("%(?![0-9A-Fa-f]{2})")
-  case uri.parse(value), regexp.check(invalid_escape, value) {
-    Ok(uri.Uri(scheme: Some(_), ..)), False -> Ok(value)
-    _, _ -> Error(InvalidAlsoKnownAs(value))
+  has_uri_scheme(value) && !regexp.check(invalid_escape, value)
+}
+
+fn service_decoder() -> decode.Decoder(Service) {
+  let types =
+    decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [
+      decode.list(decode.string),
+    ])
+  let endpoint =
+    decode.one_of(decode.map(decode.string, EndpointUri), or: [
+      decode.map(decode.dict(decode.string, decode.dynamic), EndpointObject),
+    ])
+  let endpoints =
+    decode.one_of(decode.map(endpoint, fn(value) { [value] }), or: [
+      decode.list(endpoint),
+    ])
+
+  use id <- decode.field("id", decode.string)
+  use types <- decode.field("type", types)
+  use endpoints <- decode.field("serviceEndpoint", endpoints)
+
+  decode.success(Service(id: id, types: types, endpoints: endpoints))
+}
+
+fn parse_services(
+  base: DidUrl,
+  services: List(Service),
+) -> Result(List(Service), ParseError) {
+  use #(services, _) <- result.try(
+    list.try_fold(services, #([], set.new()), fn(acc, service) {
+      let #(parsed, seen) = acc
+      use id <- result.try(parse_service_id(base, service.id))
+
+      case set.contains(seen, id), service.endpoints {
+        True, _ -> Error(DuplicateServiceId(id))
+        False, [] -> Error(EmptyServiceEndpoints(id))
+        False, endpoints -> {
+          use _ <- result.try(list.try_each(
+            endpoints,
+            validate_service_endpoint,
+          ))
+          Ok(#([Service(..service, id: id), ..parsed], set.insert(seen, id)))
+        }
+      }
+    }),
+  )
+
+  Ok(list.reverse(services))
+}
+
+fn parse_service_id(base: DidUrl, id: String) -> Result(String, ParseError) {
+  case id, is_absolute_uri(id) {
+    "", _ -> Error(InvalidServiceId(id))
+    _, True -> Ok(id)
+    _, False ->
+      parse_did_reference(base, id)
+      |> result.map(url.to_string)
+      |> result.map_error(fn(_) { InvalidServiceId(id) })
+  }
+}
+
+fn validate_service_endpoint(
+  endpoint: ServiceEndpoint,
+) -> Result(Nil, ParseError) {
+  case endpoint {
+    EndpointObject(_) -> Ok(Nil)
+    EndpointUri(value) ->
+      case is_absolute_uri(value) {
+        True -> Ok(Nil)
+        False -> Error(InvalidServiceEndpoint(value))
+      }
   }
 }
 

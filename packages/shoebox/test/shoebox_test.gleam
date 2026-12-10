@@ -29,7 +29,7 @@ pub fn main() {
 
   let assert Ok(parsed) =
     document.parse(
-      "{\"id\":\"did:example:a::b%2f\",\"controller\":\"did:example:bob\",\"alsoKnownAs\":[\"urn:example:alice\"],\"authentication\":[\"#key-1\"]}",
+      "{\"id\":\"did:example:a::b%2f\",\"controller\":\"did:example:bob\",\"alsoKnownAs\":[\"urn:example:alice\"],\"authentication\":[\"#key-1\"],\"service\":[{\"id\":\"#profile\",\"type\":\"Example\",\"serviceEndpoint\":\"https://example.com\"}]}",
     )
   assert parsed.id == identifier
   let assert Ok(bob) = did.parse("did:example:bob")
@@ -37,4 +37,6 @@ pub fn main() {
   assert parsed.also_known_as == ["urn:example:alice"]
   assert parsed.verification_methods == []
   let assert [_] = parsed.authentication
+  let assert [service] = parsed.services
+  assert service.id == "did:example:a::b%2f#profile"
 }

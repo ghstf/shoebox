@@ -1,0 +1,24 @@
+## [shoebox_did-v0.1.0] - 2026-12-10
+
+### Features
+
+- Add bare DID parsing
+- Parse fragment-only DID URLs
+- Support DID URLs without fragments
+- Parse query components in DID URLs
+- Parse and validate DID URL paths
+- Render absolute DID URLs
+- Resolve relative DID URL references
+- Parse minimal DID docs from JSON
+- Parse DID doc controllers
+- Parse verif method metadata in DID docs
+- Parse Ed25519 public JWKs in DID docs
+- Parse authentication references in DID docs
+- Parse all verification relationships in DID docs
+- Parse alsoKnownAs aliases
+- Parse DID doc services
+
+### Documentation
+
+- Explain parser invariants
+- Add package READMEs

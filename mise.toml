@@ -1,3 +1,30 @@
 [tools]
 gleam = "1.19.2"
 erlang = "28"
+
+[tasks.check]
+description = "Check and test each package"
+shell = "bash -c"
+run = '''
+  shopt -s nullglob
+  manifests=(packages/*/gleam.toml)
+  if [[ -z ${manifests[0]:-} ]]; then
+    echo "No Gleam packages found under packages/." >&2
+    exit 1
+  fi
+
+  status=0
+  for manifest in "${manifests[@]}"; do
+    package_dir="${manifest%/gleam.toml}"
+    echo "Checking $package_dir"
+    (
+      cd "$package_dir" || exit 1
+      package_status=0
+      gleam format --check || package_status=1
+      gleam test || package_status=1
+      exit "$package_status"
+    ) || status=1
+  done
+
+  exit "$status"
+'''

@@ -73,3 +73,25 @@ run = '''
   fi
   git-cliff "${args[@]}"
 '''
+
+[tasks."changelog:did-key"]
+description = "Generate the shoebox_did_key changelog"
+usage = '''
+arg "<version>" help="Release version, such as 0.1.0"
+flag "--dry" help="Print the changelog without writing it"
+'''
+shell = "bash -c"
+run = '''
+  output=packages/shoebox_did_key/CHANGELOG.md
+  args=(
+    --tag-pattern '^shoebox_did_key-v[0-9]'
+    --include-path 'packages/shoebox_did_key/**'
+    --tag "shoebox_did_key-v${usage_version:?}"
+  )
+  if [[ ${usage_dry:-false} == true ]]; then
+    printf 'Would write %s\n\n' "$output"
+  else
+    args+=(--output "$output")
+  fi
+  git-cliff "${args[@]}"
+'''

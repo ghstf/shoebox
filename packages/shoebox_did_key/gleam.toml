@@ -13,7 +13,7 @@ tag_prefix = "shoebox_did_key-"
 
 [dependencies]
 gleam_stdlib = ">= 1.3.1 and < 2.0.0"
-shoebox_did = { path = "../shoebox_did" }
+shoebox_did = ">= 0.2.0 and < 0.3.0"
 yabase = ">= 0.25.0 and < 0.26.0"
 
 [dev_dependencies]

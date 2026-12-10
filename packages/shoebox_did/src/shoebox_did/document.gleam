@@ -8,13 +8,16 @@ import gleam/dynamic/decode
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/regexp
 import gleam/result
+import gleam/uri
 
 /// A DID document with its subject, controllers, and verification relationships.
 pub type Document {
   Document(
     id: Did,
     controller: List(Did),
+    also_known_as: List(String),
     verification_methods: List(VerificationMethod),
     authentication: List(VerificationRelationship),
     assertion_method: List(VerificationRelationship),
@@ -61,6 +64,8 @@ pub type ParseError {
   InvalidId(did.ParseError)
   /// A controller is an invalid bare DID.
   InvalidController(did.ParseError)
+  /// An `alsoKnownAs` entry is not an absolute URI.
+  InvalidAlsoKnownAs(value: String)
   /// A verification method identifier is an invalid DID URL.
   InvalidVerificationMethodId(url.ParseError)
   /// The public JWK is not an Ed25519 key.
@@ -124,6 +129,11 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
       [],
       controller_decoder,
     )
+    use also_known_as <- decode.optional_field(
+      "alsoKnownAs",
+      [],
+      decode.list(decode.string),
+    )
     use verification_methods <- decode.optional_field(
       "verificationMethod",
       [],
@@ -158,6 +168,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     decode.success(#(
       id,
       controllers,
+      also_known_as,
       verification_methods,
       authentication,
       assertion_method,
@@ -171,6 +182,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     #(
       id,
       controllers,
+      also_known_as,
       verification_methods,
       authentication,
       assertion_method,
@@ -188,6 +200,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   use controllers <- result.try(
     list.try_map(controllers, did.parse) |> result.map_error(InvalidController),
   )
+  use also_known_as <- result.try(list.try_map(also_known_as, parse_alias))
   use verification_methods <- result.try(
     list.try_map(verification_methods, parse_verification_method(base, _)),
   )
@@ -220,6 +233,7 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   Ok(Document(
     id: id,
     controller: controllers,
+    also_known_as: also_known_as,
     verification_methods: verification_methods,
     authentication: authentication,
     assertion_method: assertion_method,
@@ -227,6 +241,15 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
     capability_invocation: capability_invocation,
     capability_delegation: capability_delegation,
   ))
+}
+
+fn parse_alias(value: String) -> Result(String, ParseError) {
+  // The URI parser accepts relative references and malformed percent escapes.
+  let assert Ok(invalid_escape) = regexp.from_string("%(?![0-9A-Fa-f]{2})")
+  case uri.parse(value), regexp.check(invalid_escape, value) {
+    Ok(uri.Uri(scheme: Some(_), ..)), False -> Ok(value)
+    _, _ -> Error(InvalidAlsoKnownAs(value))
+  }
 }
 
 fn parse_relationship(

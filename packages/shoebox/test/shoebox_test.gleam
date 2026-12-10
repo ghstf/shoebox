@@ -29,11 +29,12 @@ pub fn main() {
 
   let assert Ok(parsed) =
     document.parse(
-      "{\"id\":\"did:example:a::b%2f\",\"controller\":\"did:example:bob\",\"authentication\":[\"#key-1\"]}",
+      "{\"id\":\"did:example:a::b%2f\",\"controller\":\"did:example:bob\",\"alsoKnownAs\":[\"urn:example:alice\"],\"authentication\":[\"#key-1\"]}",
     )
   assert parsed.id == identifier
   let assert Ok(bob) = did.parse("did:example:bob")
   assert parsed.controller == [bob]
+  assert parsed.also_known_as == ["urn:example:alice"]
   assert parsed.verification_methods == []
   let assert [_] = parsed.authentication
 }

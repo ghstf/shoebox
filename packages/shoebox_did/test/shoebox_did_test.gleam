@@ -55,6 +55,9 @@ pub fn main() {
   parses_verification_relationships_separately()
   rejects_empty_authentication()
   rejects_unsupported_relationship_references()
+  parses_absolute_document_aliases()
+  rejects_relative_document_alias()
+  rejects_malformed_document_alias()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -221,6 +224,7 @@ fn parses_minimal_document() {
 
   assert did.to_string(parsed.id) == "did:example:alice"
   assert parsed.controller == []
+  assert parsed.also_known_as == []
   assert parsed.verification_methods == []
   assert parsed.authentication == []
   assert parsed.assertion_method == []
@@ -527,4 +531,32 @@ fn rejects_unsupported_relationship_references() {
       "assertionMethod",
       url.InvalidPath,
     ))
+}
+
+fn parses_absolute_document_aliases() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"alsoKnownAs\": [\"did:example:other\", \"https://example.com/alice%2fprofile\"]
+  }"
+  let assert Ok(parsed) = document.parse(input)
+
+  assert parsed.also_known_as
+    == ["did:example:other", "https://example.com/alice%2fprofile"]
+}
+
+fn rejects_relative_document_alias() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"alsoKnownAs\":[\"profiles/alice\"]}"
+
+  assert document.parse(input)
+    == Error(document.InvalidAlsoKnownAs("profiles/alice"))
+}
+
+fn rejects_malformed_document_alias() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"alsoKnownAs\":[\"https://example.com/alice%2\"]}"
+
+  assert document.parse(input)
+    == Error(document.InvalidAlsoKnownAs("https://example.com/alice%2"))
 }

@@ -19,26 +19,75 @@ pub opaque type DidUrl {
 }
 
 /// Returns the base DID.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice#key-1")
+/// assert shoebox_did.to_string(url.base(reference)) == "did:example:alice"
+/// ```
 pub fn base(url: DidUrl) -> Did {
   url.base
 }
 
 /// Returns the fragment if present, preserving any percent escapes.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/option.{Some}
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice#key%2D1")
+/// assert url.fragment(reference) == Some("key%2D1")
+/// ```
 pub fn fragment(url: DidUrl) -> Option(String) {
   url.fragment
 }
 
 /// Returns the query if present, preserving any percent escapes.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/option.{Some}
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice?version=1")
+/// assert url.query(reference) == Some("version=1")
+/// ```
 pub fn query(url: DidUrl) -> Option(String) {
   url.query
 }
 
 /// Returns the path if present, preserving any percent escapes.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/option.{Some}
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice/keys")
+/// assert url.path(reference) == Some("/keys")
+/// ```
 pub fn path(url: DidUrl) -> Option(String) {
   url.path
 }
 
 /// Renders the DID URL with its original spelling.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice#key%2D1")
+/// assert url.to_string(reference) == "did:example:alice#key%2D1"
+/// ```
 pub fn to_string(url: DidUrl) -> String {
   let base = did.to_string(url.base)
 
@@ -73,6 +122,16 @@ pub type ParseError {
 }
 
 /// Parses an absolute DID URL.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/option.{Some}
+/// import shoebox_did/url
+///
+/// let assert Ok(reference) = url.parse("did:example:alice#key-1")
+/// assert url.fragment(reference) == Some("key-1")
+/// ```
 pub fn parse(input: String) -> Result(DidUrl, ParseError) {
   // Split off the fragment first because it can contain literal '?' and '/'.
   let #(rest, fragment) = case string.split_once(input, on: "#") {
@@ -128,6 +187,16 @@ fn valid_component(component: Option(String), pattern: String) -> Bool {
 
 /// Resolves a relative path, query, or fragment against a DID URL.
 /// Authority and scheme references return `InvalidPath`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did/url
+///
+/// let assert Ok(base_url) = url.parse("did:example:alice/keys")
+/// let assert Ok(resolved) = url.resolve_relative(base_url, "#key-1")
+/// assert url.to_string(resolved) == "did:example:alice/keys#key-1"
+/// ```
 pub fn resolve_relative(
   base: DidUrl,
   reference: String,

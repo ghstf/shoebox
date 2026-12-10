@@ -25,6 +25,16 @@ pub type ParseError =
 
 /// Parses a JSON DID document, including references and embedded methods.
 /// Verification methods require an Ed25519 public JWK.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox/did
+/// import shoebox/did/document.{parse}
+///
+/// let assert Ok(parsed) = parse("{\"id\":\"did:example:alice\"}")
+/// assert did.to_string(parsed.id) == "did:example:alice"
+/// ```
 pub fn parse(input: String) -> Result(Document, ParseError) {
   document.parse(input)
 }

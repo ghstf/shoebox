@@ -4,8 +4,18 @@ import shoebox_did/url
 
 import gleam/option.{None, Some}
 import gleam/result
+import gleedoc
+import gleeunit
 
 pub fn main() {
+  gleedoc.default()
+  |> gleedoc.run_with(fn() {
+    run_unit_tests()
+    gleeunit.main()
+  })
+}
+
+fn run_unit_tests() {
   accepts_empty_segment_before_final_segment()
   rejects_uppercase_method()
   rejects_incomplete_percent_escape()
@@ -602,6 +612,7 @@ fn parses_service_endpoint_shapes() {
     document.EndpointUri("https://example.com/chat"),
     document.EndpointObject(_),
   ] = chat.endpoints
+
   Nil
 }
 
@@ -632,5 +643,6 @@ fn rejects_invalid_service_endpoints() {
   assert parse("\"https://example.com/%zz\"")
     == Error(document.InvalidServiceEndpoint("https://example.com/%zz"))
   let assert Error(document.InvalidJson(_)) = parse("[42]")
+
   Nil
 }

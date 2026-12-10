@@ -109,6 +109,16 @@ pub type ParseError {
 }
 
 /// Parses a JSON DID document, including references and embedded methods.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+/// import shoebox_did/document
+///
+/// let assert Ok(parsed) = document.parse("{\"id\":\"did:example:alice\"}")
+/// assert shoebox_did.to_string(parsed.id) == "did:example:alice"
+/// ```
 pub fn parse(input: String) -> Result(Document, ParseError) {
   let controller_decoder =
     decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [

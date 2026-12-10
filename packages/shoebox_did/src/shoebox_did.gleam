@@ -9,16 +9,43 @@ pub opaque type Did {
 }
 
 /// Returns the DID method name, such as `web` or `key`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+///
+/// let assert Ok(identifier) = shoebox_did.parse("did:web:example.com")
+/// assert shoebox_did.method(identifier) == "web"
+/// ```
 pub fn method(identifier: Did) -> String {
   identifier.method
 }
 
 /// Returns the method-specific identifier, including any percent escapes.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+///
+/// let assert Ok(identifier) = shoebox_did.parse("did:web:example.com%3A8443")
+/// assert shoebox_did.method_id(identifier) == "example.com%3A8443"
+/// ```
 pub fn method_id(identifier: Did) -> String {
   identifier.method_id
 }
 
 /// Renders the DID with its original spelling.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+///
+/// let assert Ok(identifier) = shoebox_did.parse("did:web:example.com%3A8443")
+/// assert shoebox_did.to_string(identifier) == "did:web:example.com%3A8443"
+/// ```
 pub fn to_string(identifier: Did) -> String {
   "did:" <> identifier.method <> ":" <> identifier.method_id
 }
@@ -34,6 +61,15 @@ pub type ParseError {
 }
 
 /// Parses a bare DID according to DID Core 1.0 syntax.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did
+///
+/// let assert Ok(identifier) = shoebox_did.parse("did:web:example.com")
+/// assert shoebox_did.method(identifier) == "web"
+/// ```
 pub fn parse(input: String) -> Result(Did, ParseError) {
   case split_did(input) {
     Ok(#(method, method_id)) ->

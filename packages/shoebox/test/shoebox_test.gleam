@@ -1,9 +1,19 @@
 import gleam/option.{None, Some}
+import gleedoc
+import gleeunit
 import shoebox/did
 import shoebox/did/document
 import shoebox/did/url
 
 pub fn main() {
+  gleedoc.default()
+  |> gleedoc.run_with(fn() {
+    run_unit_tests()
+    gleeunit.main()
+  })
+}
+
+fn run_unit_tests() {
   let assert Ok(identifier) = did.parse("did:example:a::b%2f")
 
   assert did.to_string(identifier) == "did:example:a::b%2f"

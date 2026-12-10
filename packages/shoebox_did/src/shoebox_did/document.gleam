@@ -451,3 +451,39 @@ fn valid_ed25519_public_key(encoded: String) -> Bool {
     Error(_) -> False
   }
 }
+
+/// Finds an assertion method by its DID URL within the document.
+/// Returns `Error(Nil)` if the ID is absent from `assertionMethod` or
+/// its reference has no matching entry in `verificationMethod`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_did/document
+/// import shoebox_did/url
+///
+/// let assert Ok(doc) = document.parse("{\"id\":\"did:example:alice\"}")
+/// let assert Ok(id) = url.parse("did:example:alice#key-1")
+/// assert document.find_assertion_method(doc, id) == Error(Nil)
+/// ```
+pub fn find_assertion_method(
+  document: Document,
+  id: DidUrl,
+) -> Result(VerificationMethod, Nil) {
+  use entry <- result.try(
+    list.find(document.assertion_method, fn(entry) {
+      case entry {
+        Embedded(method) -> method.id == id
+        Reference(reference) -> reference == id
+      }
+    }),
+  )
+
+  case entry {
+    Embedded(method) -> Ok(method)
+    Reference(reference) ->
+      list.find(document.verification_methods, fn(method) {
+        method.id == reference
+      })
+  }
+}

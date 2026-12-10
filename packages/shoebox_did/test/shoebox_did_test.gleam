@@ -63,6 +63,10 @@ fn run_unit_tests() {
   rejects_non_array_authentication()
   parses_mixed_authentication_methods()
   parses_verification_relationships_separately()
+  finds_embedded_assertion_method()
+  finds_referenced_assertion_method()
+  rejects_authentication_only_method()
+  rejects_unresolved_assertion_reference()
   rejects_empty_authentication()
   rejects_unsupported_relationship_references()
   parses_absolute_document_aliases()
@@ -501,6 +505,52 @@ fn parses_mixed_authentication_methods() {
   assert url.to_string(reference) == "did:example:alice#key-1"
   assert url.to_string(method.id) == "did:example:alice#embedded"
   assert method.controller == parsed.id
+}
+
+const assertion_test_method =
+  "{\"id\":\"#key-1\",\"type\":\"JsonWebKey2020\",\"controller\":\"did:example:alice\",\"publicKeyJwk\":{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}}"
+
+fn finds_embedded_assertion_method() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"assertionMethod\":["
+    <> assertion_test_method
+    <> "]}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(id) = url.parse("did:example:alice#key-1")
+  let assert [document.Embedded(expected)] = parsed.assertion_method
+
+  assert document.find_assertion_method(parsed, id) == Ok(expected)
+}
+
+fn finds_referenced_assertion_method() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"assertionMethod\":[\"#key-1\"],\"verificationMethod\":["
+    <> assertion_test_method
+    <> "]}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(id) = url.parse("did:example:alice#key-1")
+  let assert [expected] = parsed.verification_methods
+
+  assert document.find_assertion_method(parsed, id) == Ok(expected)
+}
+
+fn rejects_authentication_only_method() {
+  let input =
+    "{\"id\":\"did:example:alice\",\"authentication\":[\"#key-1\"],\"verificationMethod\":["
+    <> assertion_test_method
+    <> "]}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(id) = url.parse("did:example:alice#key-1")
+
+  assert document.find_assertion_method(parsed, id) == Error(Nil)
+}
+
+fn rejects_unresolved_assertion_reference() {
+  let input = "{\"id\":\"did:example:alice\",\"assertionMethod\":[\"#key-1\"]}"
+  let assert Ok(parsed) = document.parse(input)
+  let assert Ok(id) = url.parse("did:example:alice#key-1")
+
+  assert document.find_assertion_method(parsed, id) == Error(Nil)
 }
 
 fn parses_verification_relationships_separately() {

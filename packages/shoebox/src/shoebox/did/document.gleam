@@ -1,5 +1,6 @@
 //// Parsing minimal DID documents from JSON.
 
+import shoebox/did/url.{type DidUrl}
 import shoebox_did/document
 
 pub type Document =
@@ -37,4 +38,25 @@ pub type ParseError =
 /// ```
 pub fn parse(input: String) -> Result(Document, ParseError) {
   document.parse(input)
+}
+
+/// Finds an assertion method by its DID URL within the document.
+/// Returns `Error(Nil)` if the ID is absent from `assertionMethod` or
+/// its reference has no matching entry in `verificationMethod`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox/did/document.{find_assertion_method, parse}
+/// import shoebox/did/url
+///
+/// let assert Ok(doc) = parse("{\"id\":\"did:example:alice\"}")
+/// let assert Ok(id) = url.parse("did:example:alice#key-1")
+/// assert find_assertion_method(doc, id) == Error(Nil)
+/// ```
+pub fn find_assertion_method(
+  parsed: Document,
+  id: DidUrl,
+) -> Result(VerificationMethod, Nil) {
+  document.find_assertion_method(parsed, id)
 }

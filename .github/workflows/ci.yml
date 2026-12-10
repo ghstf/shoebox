@@ -9,6 +9,8 @@ jobs:
   packages:
     name: Packages
     runs-on: ubuntu-24.04
+    env:
+      MISE_ENABLE_TOOLS: gleam, erlang
     steps:
       - uses: actions/checkout@v7
         with:

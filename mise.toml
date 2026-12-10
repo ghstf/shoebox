@@ -1,6 +1,7 @@
 [tools]
 gleam = "1.19.2"
 erlang = "28"
+git-cliff = "2.14.2"
 
 [tasks.check]
 description = "Check and test each package"
@@ -27,4 +28,48 @@ run = '''
   done
 
   exit "$status"
+'''
+
+[tasks."changelog:shoebox"]
+description = "Generate the shoebox umbrella changelog"
+usage = '''
+arg "<version>" help="Release version, such as 0.1.0"
+flag "--dry" help="Print the changelog without writing it"
+'''
+shell = "bash -c"
+run = '''
+  output=packages/shoebox/CHANGELOG.md
+  args=(
+    --tag-pattern '^shoebox-v[0-9]'
+    --include-path 'packages/shoebox/**'
+    --tag "shoebox-v${usage_version:?}"
+  )
+  if [[ ${usage_dry:-false} == true ]]; then
+    printf 'Would write %s\n\n' "$output"
+  else
+    args+=(--output "$output")
+  fi
+  git-cliff "${args[@]}"
+'''
+
+[tasks."changelog:did"]
+description = "Generate the shoebox_did changelog"
+usage = '''
+arg "<version>" help="Release version, such as 0.1.0"
+flag "--dry" help="Print the changelog without writing it"
+'''
+shell = "bash -c"
+run = '''
+  output=packages/shoebox_did/CHANGELOG.md
+  args=(
+    --tag-pattern '^shoebox_did-v[0-9]'
+    --include-path 'packages/shoebox_did/**'
+    --tag "shoebox_did-v${usage_version:?}"
+  )
+  if [[ ${usage_dry:-false} == true ]]; then
+    printf 'Would write %s\n\n' "$output"
+  else
+    args+=(--output "$output")
+  fi
+  git-cliff "${args[@]}"
 '''

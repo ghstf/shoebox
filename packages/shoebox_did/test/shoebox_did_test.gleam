@@ -2,6 +2,9 @@ import shoebox_did as did
 import shoebox_did/document
 import shoebox_did/url
 
+import gleam/dict
+import gleam/dynamic
+import gleam/json
 import gleam/option.{None, Some}
 import gleam/result
 import gleedoc
@@ -75,6 +78,65 @@ fn run_unit_tests() {
   parses_service_endpoint_shapes()
   rejects_duplicate_resolved_service_ids()
   rejects_invalid_service_endpoints()
+  encodes_minimal_document()
+  round_trips_document_json()
+  rejects_unencodable_service_endpoint_values()
+}
+
+fn encodes_minimal_document() {
+  let assert Ok(doc) = document.parse("{\"id\":\"did:example:alice\"}")
+  let assert Ok(encoded) = document.to_json(doc)
+  assert json.to_string(encoded) == "{\"id\":\"did:example:alice\"}"
+}
+
+fn round_trips_document_json() {
+  let method =
+    "{\"id\":\"#key\",\"type\":\"JsonWebKey\",
+    \"controller\":\"did:example:alice\",\"publicKeyJwk\":{
+      \"kty\":\"OKP\",\"crv\":\"Ed25519\",
+      \"x\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"
+    }}"
+  let input = "{
+    \"id\":\"did:example:alice\",
+    \"controller\":\"did:example:bob\",
+    \"alsoKnownAs\":[\"https://example.org/alice\"],
+    \"verificationMethod\":[" <> method <> "],
+    \"authentication\":[\"#key\"],
+    \"assertionMethod\":[" <> method <> "],
+    \"keyAgreement\":[\"#key\"],
+    \"capabilityInvocation\":[\"#key\"],
+    \"capabilityDelegation\":[\"#key\"],
+    \"service\":[{
+      \"id\":\"#inbox\",
+      \"type\":[\"Inbox\",\"Messaging\"],
+      \"serviceEndpoint\":[\"https://example.org/inbox\",{
+        \"nested\":{\"values\":[null,true,false,-2,1.25,\"hi\",{},[]]}
+      }]
+    }]
+  }"
+
+  let assert Ok(doc) = document.parse(input)
+  let assert Ok(encoded) = document.to_json(doc)
+  let serialized = json.to_string(encoded)
+  assert document.parse(serialized) == Ok(doc)
+}
+
+fn rejects_unencodable_service_endpoint_values() {
+  let assert Ok(doc) = document.parse("{\"id\":\"did:example:alice\"}")
+  let endpoint = dict.from_list([#("value", dynamic.bit_array(<<1:size(1)>>))])
+  let service =
+    document.Service(
+      id: "did:example:alice#inbox",
+      types: ["Inbox"],
+      endpoints: [document.EndpointObject(endpoint)],
+    )
+  let doc = document.Document(..doc, services: [service])
+
+  assert document.to_json(doc)
+    == Error(document.InvalidServiceEndpointValue(
+      service_id: service.id,
+      property: "value",
+    ))
 }
 
 fn accepts_empty_segment_before_final_segment() {

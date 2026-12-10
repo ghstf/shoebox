@@ -5,30 +5,15 @@ import gleam/option
 import gleam/result
 import gleam/string
 import shoebox_did as did
-import shoebox_did/document.{type VerificationRelationship, Embedded, Reference}
+import shoebox_did/document
 import shoebox_did/methods/key
 import shoebox_did/url
 
 pub fn resolve(input: String) -> Result(String, String) {
   use doc <- result.try(resolve_document(input))
-
-  Ok(
-    json.object([
-      #("id", json.string(did.to_string(doc.id))),
-      #("verificationMethod", json.array(doc.verification_methods, method_json)),
-      #("authentication", json.array(doc.authentication, relationship_json)),
-      #("assertionMethod", json.array(doc.assertion_method, relationship_json)),
-      #(
-        "capabilityInvocation",
-        json.array(doc.capability_invocation, relationship_json),
-      ),
-      #(
-        "capabilityDelegation",
-        json.array(doc.capability_delegation, relationship_json),
-      ),
-    ])
-    |> json.to_string,
-  )
+  document.to_json(doc)
+  |> result.map(json.to_string)
+  |> result.replace_error("The DID document could not be encoded as JSON.")
 }
 
 pub fn find_assertion_method(
@@ -41,7 +26,7 @@ pub fn find_assertion_method(
     document.find_assertion_method(doc, id)
     |> result.replace_error("No assertion method matches this reference."),
   )
-  Ok(method_json(method) |> json.to_string)
+  Ok(document.verification_method_to_json(method) |> json.to_string)
 }
 
 pub fn inspect_url(input: String, reference: String) -> Result(String, String) {
@@ -91,30 +76,6 @@ fn optional_string(value: option.Option(String)) -> json.Json {
   case value {
     option.Some(value) -> json.string(value)
     option.None -> json.null()
-  }
-}
-
-fn method_json(method: document.VerificationMethod) -> json.Json {
-  let document.Ed25519Jwk(x) = method.material
-  json.object([
-    #("id", json.string(url.to_string(method.id))),
-    #("type", json.string(method.kind)),
-    #("controller", json.string(did.to_string(method.controller))),
-    #(
-      "publicKeyJwk",
-      json.object([
-        #("kty", json.string("OKP")),
-        #("crv", json.string("Ed25519")),
-        #("x", json.string(x)),
-      ]),
-    ),
-  ])
-}
-
-fn relationship_json(relationship: VerificationRelationship) -> json.Json {
-  case relationship {
-    Reference(id) -> json.string(url.to_string(id))
-    Embedded(method) -> method_json(method)
   }
 }
 

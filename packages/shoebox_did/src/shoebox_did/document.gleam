@@ -142,6 +142,149 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   validate_document(decoded)
 }
 
+/// An error encoding a DID document.
+pub type EncodeError {
+  /// An object endpoint contains a property that cannot be encoded as JSON.
+  InvalidServiceEndpointValue(service_id: String, property: String)
+}
+
+/// Encodes the document as DID Core JSON. Empty optional lists are omitted.
+/// The result represents the typed document, including resolved references.
+///
+/// Use `json.to_string` to serialize the resulting JSON value.
+///
+/// ```gleam
+/// import gleam/json
+/// import shoebox_did/document
+///
+/// let assert Ok(doc) = document.parse("{\"id\":\"did:example:alice\"}")
+/// let assert Ok(value) = document.to_json(doc)
+/// assert json.to_string(value) == "{\"id\":\"did:example:alice\"}"
+/// ```
+pub fn to_json(doc: Document) -> Result(json.Json, EncodeError) {
+  use services <- result.try(list.try_map(doc.services, service_json))
+  let optional_fields =
+    list.flatten([
+      list_field("controller", doc.controller, did_json),
+      list_field("alsoKnownAs", doc.also_known_as, json.string),
+      list_field(
+        "verificationMethod",
+        doc.verification_methods,
+        verification_method_to_json,
+      ),
+      list_field("authentication", doc.authentication, relationship_json),
+      list_field("assertionMethod", doc.assertion_method, relationship_json),
+      list_field("keyAgreement", doc.key_agreement, relationship_json),
+      list_field(
+        "capabilityInvocation",
+        doc.capability_invocation,
+        relationship_json,
+      ),
+      list_field(
+        "capabilityDelegation",
+        doc.capability_delegation,
+        relationship_json,
+      ),
+      list_field("service", services, fn(service) { service }),
+    ])
+
+  Ok(json.object([#("id", did_json(doc.id)), ..optional_fields]))
+}
+
+/// Encodes a verification method, such as one returned by
+/// `find_assertion_method`.
+pub fn verification_method_to_json(method: VerificationMethod) -> json.Json {
+  let Ed25519Jwk(x) = method.material
+  json.object([
+    #("id", json.string(url.to_string(method.id))),
+    #("type", json.string(method.kind)),
+    #("controller", did_json(method.controller)),
+    #(
+      "publicKeyJwk",
+      json.object([
+        #("kty", json.string("OKP")),
+        #("crv", json.string("Ed25519")),
+        #("x", json.string(x)),
+      ]),
+    ),
+  ])
+}
+
+fn did_json(identifier: Did) -> json.Json {
+  identifier |> did.to_string |> json.string
+}
+
+fn list_field(
+  name: String,
+  items: List(a),
+  encode: fn(a) -> json.Json,
+) -> List(#(String, json.Json)) {
+  case items {
+    [] -> []
+    [_, ..] -> [#(name, json.array(items, encode))]
+  }
+}
+
+fn relationship_json(relationship: VerificationRelationship) -> json.Json {
+  case relationship {
+    Reference(id) -> json.string(url.to_string(id))
+    Embedded(method) -> verification_method_to_json(method)
+  }
+}
+
+fn service_json(service: Service) -> Result(json.Json, EncodeError) {
+  use endpoints <- result.try(
+    list.try_map(service.endpoints, endpoint_json(service.id, _)),
+  )
+  Ok(
+    json.object([
+      #("id", json.string(service.id)),
+      #("type", json.array(service.types, json.string)),
+      #("serviceEndpoint", json.preprocessed_array(endpoints)),
+    ]),
+  )
+}
+
+fn endpoint_json(
+  service_id: String,
+  endpoint: ServiceEndpoint,
+) -> Result(json.Json, EncodeError) {
+  case endpoint {
+    EndpointUri(uri) -> Ok(json.string(uri))
+    EndpointObject(properties) -> {
+      use fields <- result.try(
+        properties
+        |> dict.to_list
+        |> list.try_map(fn(entry) {
+          let #(property, value) = entry
+          decode.run(value, json_value_decoder())
+          |> result.map(fn(value) { #(property, value) })
+          |> result.replace_error(InvalidServiceEndpointValue(
+            service_id,
+            property,
+          ))
+        }),
+      )
+      Ok(json.object(fields))
+    }
+  }
+}
+
+fn json_value_decoder() -> decode.Decoder(json.Json) {
+  use <- decode.recursive
+  decode.one_of(decode.map(decode.string, json.string), or: [
+    decode.map(decode.bool, json.bool),
+    decode.map(decode.int, json.int),
+    decode.map(decode.float, json.float),
+    decode.map(decode.list(json_value_decoder()), json.preprocessed_array),
+    decode.map(decode.dict(decode.string, json_value_decoder()), fn(fields) {
+      json.object(dict.to_list(fields))
+    }),
+  ])
+  |> decode.optional
+  |> decode.map(option.unwrap(_, json.null()))
+}
+
 fn document_decoder() -> decode.Decoder(DecodedDocument) {
   use id <- decode.field("id", decode.string)
   use controllers <- decode.optional_field(

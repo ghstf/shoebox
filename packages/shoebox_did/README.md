@@ -2,6 +2,8 @@
 
 _Decentralized identifiers for Gleam._
 
+![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_did?style=for-the-badge&color=%23ffaff3)
+
 Parse bare DIDs, DID URLs, and JSON DID documents. Document support includes
 controllers, aliases, verification relationships, Ed25519 public JWKs, and
 services.

@@ -2,6 +2,8 @@
 
 _A collection of self-sovereign identity libraries for Gleam._
 
+![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox?style=for-the-badge&color=%23ffaff3)
+
 ## Libraries
 
 - [`shoebox`](https://github.com/ghstf/shoebox/tree/main/packages/shoebox) — Umbrella package for the Shoebox libraries.

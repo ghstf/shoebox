@@ -3,6 +3,7 @@
 import shoebox_did.{type Did} as did
 import shoebox_did/url.{type DidUrl}
 
+import gleam/bit_array
 import gleam/dynamic/decode
 import gleam/json
 import gleam/list
@@ -27,21 +28,42 @@ pub type ParseError {
   InvalidController(did.ParseError)
   /// A verification method identifier is an invalid DID URL.
   InvalidVerificationMethodId(url.ParseError)
+  /// The public JWK is not an Ed25519 key.
+  UnsupportedJwk(key_type: String, curve: String)
+  /// The public key is not an unpadded base64url encoding of 32 bytes.
+  InvalidPublicKey(key: String)
+  /// A public JWK contains the private `d` field.
+  PrivateJwkMaterial
 }
 
 /// Parses the subject, controllers, and verification methods of a JSON DID document.
+/// Verification methods require an Ed25519 public JWK.
 pub fn parse(input: String) -> Result(Document, ParseError) {
   let controller_decoder =
     decode.one_of(decode.map(decode.string, fn(value) { [value] }), or: [
       decode.list(decode.string),
     ])
 
+  let jwk_decoder = {
+    use key_type <- decode.field("kty", decode.string)
+    use curve <- decode.field("crv", decode.string)
+    use x <- decode.field("x", decode.string)
+    use has_private_key <- decode.optional_field(
+      "d",
+      False,
+      decode.map(decode.dynamic, fn(_) { True }),
+    )
+
+    decode.success(#(key_type, curve, x, has_private_key))
+  }
   let verification_method_decoder = {
     use id <- decode.field("id", decode.string)
     use kind <- decode.field("type", decode.string)
     use controller <- decode.field("controller", decode.string)
 
-    decode.success(#(id, kind, controller))
+    use jwk <- decode.field("publicKeyJwk", jwk_decoder)
+
+    decode.success(#(id, kind, controller, jwk))
   }
 
   let document_decoder = {
@@ -79,26 +101,57 @@ pub fn parse(input: String) -> Result(Document, ParseError) {
   ))
 }
 
-/// A verification method's identifier, type, and controller.
+/// A verification method and its public key material.
 pub type VerificationMethod {
-  VerificationMethod(id: DidUrl, kind: String, controller: Did)
+  VerificationMethod(
+    id: DidUrl,
+    kind: String,
+    controller: Did,
+    material: VerificationMaterial,
+  )
+}
+
+/// Public key material supported by the document parser.
+pub type VerificationMaterial {
+  Ed25519Jwk(x: String)
 }
 
 fn parse_verification_method(
   base: DidUrl,
-  fields: #(String, String, String),
+  fields: #(String, String, String, #(String, String, String, Bool)),
 ) -> Result(VerificationMethod, ParseError) {
-  let #(id, kind, controller) = fields
+  let #(id, kind, controller, jwk) = fields
 
   let parsed_id = case id {
     "did:" <> _ -> url.parse(id)
     _ -> url.resolve_relative(base, id)
   }
 
-  case parsed_id, did.parse(controller) {
-    Ok(id), Ok(controller) ->
-      Ok(VerificationMethod(id: id, kind: kind, controller: controller))
-    Ok(_), Error(error) -> Error(InvalidController(error))
-    Error(error), _ -> Error(InvalidVerificationMethodId(error))
+  case parsed_id, did.parse(controller), jwk {
+    Ok(_), Ok(_), #(_, _, _, True) -> Error(PrivateJwkMaterial)
+    Ok(id), Ok(controller), #("OKP", "Ed25519", x, False) ->
+      case valid_ed25519_public_key(x) {
+        True ->
+          Ok(VerificationMethod(
+            id: id,
+            kind: kind,
+            controller: controller,
+            material: Ed25519Jwk(x: x),
+          ))
+        False -> Error(InvalidPublicKey(x))
+      }
+    Ok(_), Error(error), _ -> Error(InvalidController(error))
+    Ok(_), Ok(_), #(key_type, curve, _, False) ->
+      Error(UnsupportedJwk(key_type, curve))
+    Error(error), _, _ -> Error(InvalidVerificationMethodId(error))
+  }
+}
+
+fn valid_ed25519_public_key(encoded: String) -> Bool {
+  case bit_array.base64_url_decode(encoded) {
+    Ok(bytes) ->
+      bit_array.byte_size(bytes) == 32
+      && bit_array.base64_url_encode(bytes, False) == encoded
+    Error(_) -> False
   }
 }

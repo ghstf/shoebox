@@ -42,6 +42,12 @@ pub fn main() {
   rejects_invalid_verification_method_json()
   rejects_invalid_verification_method_id()
   rejects_invalid_verification_method_controller()
+  rejects_jwk_without_public_key()
+  rejects_jwk_for_unsupported_curve()
+  rejects_malformed_ed25519_public_key()
+  rejects_short_ed25519_public_key()
+  rejects_padded_ed25519_public_key()
+  rejects_private_jwk_material()
 }
 
 fn accepts_empty_segment_before_final_segment() {
@@ -255,8 +261,18 @@ fn parses_document_verification_methods() {
     "{
     \"id\": \"did:example:alice\",
     \"verificationMethod\": [
-      {\"id\": \"did:example:alice#key-1\", \"type\": \"JsonWebKey2020\", \"controller\": \"did:example:alice\"},
-      {\"id\": \"did:example:alice#key-2\", \"type\": \"Multikey\", \"controller\": \"did:example:bob\"}
+      {
+        \"id\": \"did:example:alice#key-1\",
+        \"type\": \"JsonWebKey2020\",
+        \"controller\": \"did:example:alice\",
+        \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+      },
+      {
+        \"id\": \"#key-2\",
+        \"type\": \"JsonWebKey2020\",
+        \"controller\": \"did:example:bob\",
+        \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+      }
     ]
   }"
   let assert Ok(parsed) = document.parse(input)
@@ -265,8 +281,10 @@ fn parses_document_verification_methods() {
   assert url.to_string(first.id) == "did:example:alice#key-1"
   assert first.kind == "JsonWebKey2020"
   assert did.to_string(first.controller) == "did:example:alice"
+  assert first.material
+    == document.Ed25519Jwk("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo")
   assert url.to_string(second.id) == "did:example:alice#key-2"
-  assert second.kind == "Multikey"
+  assert second.kind == "JsonWebKey2020"
   assert did.to_string(second.controller) == "did:example:bob"
 }
 
@@ -275,7 +293,11 @@ fn rejects_invalid_verification_method_json() {
   let missing_type =
     "{
     \"id\": \"did:example:alice\",
-    \"verificationMethod\": [{\"id\": \"did:example:alice#key-1\", \"controller\": \"did:example:alice\"}]
+    \"verificationMethod\": [{
+      \"id\": \"did:example:alice#key-1\",
+      \"controller\": \"did:example:alice\",
+      \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+    }]
   }"
 
   let assert Error(document.InvalidJson(_)) = document.parse(non_array)
@@ -288,7 +310,12 @@ fn rejects_invalid_verification_method_id() {
   let input =
     "{
     \"id\": \"did:example:alice\",
-    \"verificationMethod\": [{\"id\": \"did:example:alice#key#extra\", \"type\": \"Multikey\", \"controller\": \"did:example:alice\"}]
+    \"verificationMethod\": [{
+      \"id\": \"did:example:alice#key#extra\",
+      \"type\": \"JsonWebKey2020\",
+      \"controller\": \"did:example:alice\",
+      \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+    }]
   }"
 
   assert document.parse(input)
@@ -299,9 +326,96 @@ fn rejects_invalid_verification_method_controller() {
   let input =
     "{
     \"id\": \"did:example:alice\",
-    \"verificationMethod\": [{\"id\": \"did:example:alice#key-1\", \"type\": \"Multikey\", \"controller\": \"did:example:bob#key-2\"}]
+    \"verificationMethod\": [{
+      \"id\": \"did:example:alice#key-1\",
+      \"type\": \"JsonWebKey2020\",
+      \"controller\": \"did:example:bob#key-2\",
+      \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}
+    }]
   }"
 
   assert document.parse(input)
     == Error(document.InvalidController(did.InvalidMethodId))
+}
+
+fn rejects_jwk_without_public_key() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [{
+      \"id\": \"did:example:alice#key-1\",
+      \"type\": \"JsonWebKey2020\",
+      \"controller\": \"did:example:alice\",
+      \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\"}
+    }]
+  }"
+
+  let assert Error(document.InvalidJson(_)) = document.parse(input)
+  Nil
+}
+
+fn rejects_jwk_for_unsupported_curve() {
+  let input =
+    "{
+    \"id\": \"did:example:alice\",
+    \"verificationMethod\": [{
+      \"id\": \"did:example:alice#key-1\",
+      \"type\": \"JsonWebKey2020\",
+      \"controller\": \"did:example:alice\",
+      \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"X25519\", \"x\": \"hSDwCYkwp1R0i33ctD73Wg2_Og0mOBr066SpjqqbTmo\"}
+    }]
+  }"
+
+  assert document.parse(input)
+    == Error(document.UnsupportedJwk("OKP", "X25519"))
+}
+
+fn rejects_malformed_ed25519_public_key() {
+  assert parse_ed25519_public_key("!") == Error(document.InvalidPublicKey("!"))
+}
+
+fn rejects_short_ed25519_public_key() {
+  assert parse_ed25519_public_key("AA")
+    == Error(document.InvalidPublicKey("AA"))
+}
+
+fn rejects_padded_ed25519_public_key() {
+  let padded = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+
+  assert parse_ed25519_public_key(padded)
+    == Error(document.InvalidPublicKey(padded))
+}
+
+fn parse_ed25519_public_key(
+  key: String,
+) -> Result(document.Document, document.ParseError) {
+  document.parse("{
+      \"id\": \"did:example:alice\",
+      \"verificationMethod\": [{
+        \"id\": \"did:example:alice#key-1\",
+        \"type\": \"JsonWebKey2020\",
+        \"controller\": \"did:example:alice\",
+        \"publicKeyJwk\": {\"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"" <> key <> "\"}
+      }]
+    }")
+}
+
+fn rejects_private_jwk_material() {
+  let input =
+    "{
+      \"id\": \"did:example:alice\",
+      \"verificationMethod\": [{
+        \"id\": \"#key-1\",
+        \"type\": \"JsonWebKey2020\",
+        \"controller\": \"did:example:alice\",
+        \"publicKeyJwk\": {
+          \"kty\": \"OKP\",
+          \"crv\": \"Ed25519\",
+          \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\",
+          \"d\": null
+        }
+      }]
+    }"
+
+  assert document.parse(input) == Error(document.PrivateJwkMaterial)
 }

@@ -15,8 +15,7 @@
   <body>
     <div class="shell">
       <nav aria-label="Main">
-        <a href="#usage">Usage</a>
-        <a href="#try-it">Try it</a>
+        <a href="#usage">Walkthrough</a>
         <a href="#roadmap">Roadmap</a>
         <a href="https://github.com/ghstf/shoebox">GitHub</a>
         <a href="https://hexdocs.pm/shoebox/">API docs</a>
@@ -30,11 +29,17 @@
         </header>
 
         <section id="usage">
-          <h2>Usage</h2>
-          <p>Add Shoebox and its JOSE package to your Gleam project.</p>
+          <h2>Using it</h2>
           <pre><code>gleam add shoebox shoebox_vc_jose</code></pre>
-          <p>On Erlang, issue a membership credential to a DID, sign it with the issuer’s key, and verify the resulting VC JWT.</p>
-          <pre class="shiki gleam-code" tabindex="0"><code><span class="line"><span class="gleam-keyword">import</span> gleam/dict</span>
+          <p>We’ll issue Alice a Community Garden membership credential.</p>
+          <div class="walkthrough-controls" id="walkthrough-controls" hidden>
+            <p id="walkthrough-status" aria-live="polite"></p>
+            <div class="walkthrough-buttons">
+              <button type="button" id="walkthrough-back" aria-controls="walkthrough-code">Back</button>
+              <button type="button" id="walkthrough-next" aria-controls="walkthrough-code">Next</button>
+            </div>
+          </div>
+          <pre class="shiki gleam-code" id="walkthrough-code" tabindex="0"><code><span class="line"><span class="gleam-keyword">import</span> gleam/dict</span>
 <span class="line"><span class="gleam-keyword">import</span> gleam/dynamic</span>
 <span class="line"><span class="gleam-keyword">import</span> gleam/option.{<span class="gleam-type">Some</span>}</span>
 <span class="line"><span class="gleam-keyword">import</span> gose</span>
@@ -44,9 +49,11 @@
 <span class="line"><span class="gleam-keyword">import</span> shoebox_vc_jose/jwt</span>
 <span class="line"></span>
 <span class="line"><span class="gleam-keyword">pub fn</span> <span class="gleam-function gleam-italic">main</span>() {</span>
+<span class="walkthrough-step" data-step="1"><span class="line gleam-comment">  // Parse the subject’s DID.</span>
 <span class="line">  <span class="gleam-keyword">let</span> issuer = <span class="gleam-string">"https://example.org/community"</span></span>
 <span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(alice) = did.<span class="gleam-function">parse</span>(<span class="gleam-string">"did:example:alice"</span>)</span>
-<span class="line"></span>
+</span><span class="walkthrough-step" data-step="2">
+<span class="line gleam-comment">  // Create the membership credential.</span>
 <span class="line">  <span class="gleam-keyword">let</span> subject =</span>
 <span class="line">    <span class="gleam-type">CredentialSubject</span>(</span>
 <span class="line">      id: <span class="gleam-type">Some</span>(did.<span class="gleam-function">to_string</span>(alice)),</span>
@@ -58,7 +65,8 @@
 <span class="line">      ]),</span>
 <span class="line">    )</span>
 <span class="line">  <span class="gleam-keyword">let</span> credential = vc.<span class="gleam-function">new</span>(issuer, subject)</span>
-<span class="line"></span>
+</span><span class="walkthrough-step" data-step="3">
+<span class="line gleam-comment">  // Sign with the garden’s key and verify with its public key.</span>
 <span class="line">  <span class="gleam-keyword">let</span> signing_key = <span class="gleam-keyword">todo as</span> <span class="gleam-string">"Load the issuer's P-256 private key"</span></span>
 <span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(token) = jwt.<span class="gleam-function">sign</span>(credential, signing_key)</span>
 <span class="line"></span>
@@ -66,99 +74,7 @@
 <span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(verified) = jwt.<span class="gleam-function">verify</span>(token, public_key, issuer)</span>
 <span class="line"></span>
 <span class="line">  <span class="gleam-keyword">assert</span> verified == credential</span>
-<span class="line">}</span></code></pre>
-        </section>
-
-        <section id="try-it">
-          <h2>Try it</h2>
-          <div class="demo-tabs" role="tablist" aria-label="Demos">
-            <button id="did-key-tab" type="button" role="tab" aria-selected="true" aria-controls="did-key-demo">Resolve a did:key</button>
-            <button id="vc-tab" type="button" role="tab" aria-selected="false" aria-controls="vc-demo" tabindex="-1" disabled>Create a credential</button>
-          </div>
-          <div id="did-key-demo" role="tabpanel" aria-labelledby="did-key-tab">
-            <div class="did-demo">
-              <div>
-                <label for="did-input">Identifier</label>
-                <textarea id="did-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="did-status" disabled>did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK</textarea>
-                <div class="did-reference" hidden>
-                  <label for="did-reference">DID URL or relative reference</label>
-                  <input id="did-reference" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="did-status">
-                </div>
-                <p id="did-status" role="status"></p>
-                <noscript>Enable JavaScript to use the resolver.</noscript>
-              </div>
-              <div>
-                <fieldset class="did-actions" aria-label="Output view" disabled>
-                  <div class="did-buttons">
-                    <button type="button" data-action="document" aria-pressed="true">DID document</button>
-                    <button type="button" data-action="assertion" aria-pressed="false">Find assertion method</button>
-                    <button type="button" data-action="url" aria-pressed="false">Inspect DID URL</button>
-                  </div>
-                </fieldset>
-                <span id="did-output-label" hidden>DID document</span>
-                <pre id="did-json" class="json-output" tabindex="0" role="region" aria-labelledby="did-output-label"><code id="did-output"></code></pre>
-                <table id="did-url-components" aria-labelledby="did-output-label" hidden>
-                  <tbody>
-                    <tr><th scope="row">Base DID</th><td data-component="did"></td></tr>
-                    <tr><th scope="row">Path</th><td data-component="path"></td></tr>
-                    <tr><th scope="row">Query</th><td data-component="query"></td></tr>
-                    <tr><th scope="row">Fragment</th><td data-component="fragment"></td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div id="vc-demo" class="vc-demo" role="tabpanel" aria-labelledby="vc-tab" hidden>
-            <p id="vc-status" role="status"></p>
-            <form id="vc-form">
-              <fieldset id="vc-fields" disabled aria-label="Credential details">
-                <label for="vc-issuer">Issuer</label>
-                <input id="vc-issuer" type="text" value="https://example.org/community" required spellcheck="false">
-                <label for="vc-subject">Subject ID (optional)</label>
-                <input id="vc-subject" type="text" value="did:example:alice" spellcheck="false">
-                <label for="vc-membership">Member of</label>
-                <input id="vc-membership" type="text" value="Community Garden" required>
-                <div class="did-buttons">
-                  <button type="submit">Generate JSON</button>
-                </div>
-              </fieldset>
-            </form>
-            <div>
-              <p class="vc-label" id="vc-output-label">Credential JSON</p>
-              <pre id="vc-json" class="json-output" tabindex="0" role="region" aria-labelledby="vc-output-label"><code id="vc-output"></code></pre>
-            </div>
-            <div class="vc-code">
-              <p class="vc-label" id="vc-code-label">Gleam example</p>
-              <pre class="shiki gleam-code" tabindex="0" role="region" aria-labelledby="vc-code-label"><code><span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>dict</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>dynamic</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>json</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>result</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>string</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> shoebox_vc </span><span class="gleam-keyword">as</span><span> vc</span></span>
-<span class="line"></span>
-<span class="line"><span class="gleam-keyword">pub</span><span class="gleam-keyword"> fn</span><span class="gleam-function gleam-italic"> generate</span><span>(</span></span>
-<span class="line"><span class="gleam-label gleam-italic">  issuer: </span><span class="gleam-type gleam-italic">String</span><span>,</span></span>
-<span class="line"><span class="gleam-label gleam-italic">  subject_id: </span><span class="gleam-type gleam-italic">String</span><span>,</span></span>
-<span class="line"><span class="gleam-label gleam-italic">  membership: </span><span class="gleam-type gleam-italic">String</span><span>,</span></span>
-<span class="line"><span>) </span><span class="gleam-operator">-></span><span class="gleam-type gleam-italic"> Result</span><span>(</span><span class="gleam-type gleam-italic">String</span><span>, </span><span class="gleam-type gleam-italic">String</span><span>) {</span></span>
-<span class="line"><span class="gleam-keyword">  let</span><span> id </span><span class="gleam-operator">=</span><span> subject_id </span><span class="gleam-operator">|&gt;</span><span> string.</span><span class="gleam-function gleam-italic">trim</span><span> </span><span class="gleam-operator">|&gt;</span><span> string.</span><span class="gleam-function gleam-italic">to_option</span></span>
-<span class="line"><span class="gleam-keyword">  let</span><span> subject </span><span class="gleam-operator">=</span></span>
-<span class="line"><span>    vc.</span><span class="gleam-type gleam-italic">CredentialSubject</span><span>(</span></span>
-<span class="line"><span class="gleam-label gleam-italic">      id: </span><span>id,</span></span>
-<span class="line"><span class="gleam-label gleam-italic">      claims: </span><span>dict.</span><span class="gleam-function gleam-italic">from_list</span><span>([</span></span>
-<span class="line"><span>        #(</span></span>
-<span class="line"><span class="gleam-string">          "https://schema.org/memberOf"</span><span>,</span></span>
-<span class="line"><span>          dynamic.</span><span class="gleam-function gleam-italic">string</span><span>(string.</span><span class="gleam-function gleam-italic">trim</span><span>(membership)),</span></span>
-<span class="line"><span>        ),</span></span>
-<span class="line"><span>      ]),</span></span>
-<span class="line"><span>    )</span></span>
-<span class="line"><span class="gleam-keyword">  let</span><span> credential </span><span class="gleam-operator">=</span><span> vc.</span><span class="gleam-function gleam-italic">new</span><span>(string.</span><span class="gleam-function gleam-italic">trim</span><span>(issuer), subject)</span></span>
-<span class="line"><span>  vc.</span><span class="gleam-function gleam-italic">to_json</span><span>(credential)</span></span>
-<span class="line"><span class="gleam-operator">  |></span><span> result.</span><span class="gleam-function gleam-italic">map</span><span>(json.to_string)</span></span>
-<span class="line"><span class="gleam-operator">  |></span><span> result.</span><span class="gleam-function gleam-italic">replace_error</span><span>(</span><span class="gleam-string">"The credential could not be encoded."</span><span>)</span></span>
-<span class="line"><span>}</span></span></code></pre>
-            </div>
-          </div>
+</span><span class="line">}</span></code></pre>
         </section>
 
         <section id="roadmap">
@@ -219,7 +135,6 @@
         <a href="https://github.com/ghstf/shoebox/blob/main/LICENSE">MIT license</a>
       </footer>
     </div>
-
-    <script defer src="./js/try-it.js"></script>
+    <script src="./walkthrough.js" defer></script>
   </body>
 </html>

@@ -16,4 +16,4 @@ _A collection of self-sovereign identity libraries for Gleam._
 gleam add shoebox
 ```
 
-See the [Shoebox quick start](https://ghstf.github.io/shoebox/#usage) and [interactive credential demo](https://ghstf.github.io/shoebox/#try-it).
+See the [credential walkthrough](https://ghstf.github.io/shoebox/#usage).

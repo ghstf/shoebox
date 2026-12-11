@@ -139,11 +139,3 @@ run = '''
   fi
   git-cliff "${args[@]}"
 '''
-
-[tasks."docs:build"]
-description = "Build the JavaScript resolver for the Shoebox website"
-dir = "docs"
-run = """
-gleam build &&
-  npx --yes esbuild@0.28.2 site/js/try-it.mjs --bundle --minify --format=iife --target=es2022 --banner:js='/*! Generated from docs/site/js/try-it.mjs. */' --outfile=site/js/try-it.js
-"""

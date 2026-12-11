@@ -31,6 +31,8 @@ fn run_unit_tests() {
   round_trips_credential_with_nested_claims()
   encodes_credential_without_a_subject_id()
   constructs_credential_with_v2_defaults()
+  round_trips_credential_id_and_subject_id()
+  omits_absent_credential_id()
 }
 
 fn constructs_credential_with_v2_defaults() {
@@ -45,12 +47,48 @@ fn constructs_credential_with_v2_defaults() {
 
   assert credential
     == vc.Credential(
+      id: None,
       contexts: [base_context],
       types: ["VerifiableCredential"],
       issuer: issuer,
       subject: subject,
     )
   assert vc.validate(credential) == Ok(Nil)
+}
+
+fn round_trips_credential_id_and_subject_id() {
+  let input =
+    "{
+    \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
+    \"type\": [\"VerifiableCredential\"],
+    \"id\": \"https://example.org/credentials/123\",
+    \"issuer\": \"https://example.org/community\",
+    \"credentialSubject\": {\"id\": \"did:example:alice\"}
+  }"
+  let assert Ok(credential) = vc.parse(input)
+  assert credential.id == Some("https://example.org/credentials/123")
+  assert credential.subject.id == Some("did:example:alice")
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+}
+
+fn omits_absent_credential_id() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.parse
+  assert credential.id == None
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(fields) =
+    json.parse(
+      json.to_string(encoded),
+      decode.dict(decode.string, decode.dynamic),
+    )
+  assert !dict.has_key(fields, "id")
 }
 
 fn decodes_membership_credential() {
@@ -174,6 +212,7 @@ fn round_trips_credential_with_nested_claims() {
 fn encodes_credential_without_a_subject_id() {
   let credential =
     vc.Credential(
+      id: None,
       contexts: [base_context, membership_context],
       types: ["VerifiableCredential", "MembershipCredential"],
       issuer: "https://example.org/community",

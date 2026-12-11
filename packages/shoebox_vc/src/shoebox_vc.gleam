@@ -12,6 +12,7 @@ import gleam/result
 /// The context and type lists preserve their order from the JSON input.
 pub type Credential {
   Credential(
+    id: Option(String),
     contexts: List(String),
     types: List(String),
     issuer: String,
@@ -55,6 +56,7 @@ pub type ValidationError {
 /// ```
 pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
   Credential(
+    id: None,
     contexts: ["https://www.w3.org/ns/credentials/v2"],
     types: ["VerifiableCredential"],
     issuer: issuer,
@@ -89,6 +91,7 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
 /// ```
 pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
   let decoder = {
+    use id <- decode.optional_field("id", None, decode.map(decode.string, Some))
     use contexts <- decode.field("@context", decode.list(decode.string))
     use types <- decode.field("type", decode.list(decode.string))
     use issuer <- decode.field("issuer", decode.string)
@@ -97,7 +100,7 @@ pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
       credential_subject_decoder(),
     )
 
-    decode.success(Credential(contexts, types, issuer, subject))
+    decode.success(Credential(id, contexts, types, issuer, subject))
   }
 
   json.parse(input, decoder)
@@ -116,8 +119,8 @@ pub type EncodeError {
   InvalidSubjectClaim(property: String)
 }
 
-/// Encodes a credential as JSON. The subject's optional ID controls whether
-/// `id` appears in the subject object.
+/// Encodes a credential as JSON. The credential and subject IDs are each
+/// included only when present.
 ///
 /// ## Example
 ///
@@ -129,11 +132,9 @@ pub type EncodeError {
 /// import shoebox_vc
 ///
 /// let credential =
-///   shoebox_vc.Credential(
-///     contexts: ["https://www.w3.org/ns/credentials/v2"],
-///     types: ["VerifiableCredential"],
-///     issuer: "https://example.org/community",
-///     subject: shoebox_vc.CredentialSubject(
+///   shoebox_vc.new(
+///     "https://example.org/community",
+///     shoebox_vc.CredentialSubject(
 ///       id: None,
 ///       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///     ),
@@ -144,14 +145,18 @@ pub type EncodeError {
 pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
   use subject <- result.try(subject_to_json(credential.subject))
 
-  Ok(
-    json.object([
-      #("@context", json.array(credential.contexts, json.string)),
-      #("type", json.array(credential.types, json.string)),
-      #("issuer", json.string(credential.issuer)),
-      #("credentialSubject", subject),
-    ]),
-  )
+  let fields = [
+    #("@context", json.array(credential.contexts, json.string)),
+    #("type", json.array(credential.types, json.string)),
+    #("issuer", json.string(credential.issuer)),
+    #("credentialSubject", subject),
+  ]
+  let fields = case credential.id {
+    Some(id) -> [#("id", json.string(id)), ..fields]
+    None -> fields
+  }
+
+  Ok(json.object(fields))
 }
 
 fn subject_to_json(

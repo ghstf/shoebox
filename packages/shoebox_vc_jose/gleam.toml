@@ -1,0 +1,22 @@
+name = "shoebox_vc_jose"
+version = "0.1.0"
+gleam = ">= 1.19.2 and < 2.0.0"
+description = "JOSE signatures for W3C Verifiable Credentials in Gleam."
+licences = ["MIT"]
+
+[repository]
+type = "github"
+user = "ghstf"
+repo = "shoebox"
+path = "packages/shoebox_vc_jose"
+tag_prefix = "shoebox_vc_jose-"
+
+[dependencies]
+gleam_stdlib = ">= 1.3.1 and < 2.0.0"
+gleam_json = ">= 3.1.0 and < 4.0.0"
+shoebox_vc = ">= 0.1.0 and < 1.0.0"
+gose = ">= 2.2.0 and < 3.0.0"
+
+[dev_dependencies]
+gleedoc = ">= 1.2.0 and < 2.0.0"
+gleeunit = ">= 1.11.0 and < 2.0.0"

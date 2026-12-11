@@ -39,6 +39,9 @@ fn run_unit_tests() {
   encodes_standard_fields_from_the_credential()
   accepts_did_issuer()
   rejects_relative_issuer()
+  accepts_claims_without_a_subject_id()
+  rejects_subject_with_only_an_id()
+  ignores_id_in_subject_claims()
 }
 
 fn constructs_credential_with_v2_defaults() {
@@ -256,6 +259,37 @@ fn rejects_relative_issuer() {
     |> vc.parse
 
   assert vc.validate(credential) == Error(vc.InvalidIssuer)
+}
+
+fn accepts_claims_without_a_subject_id() {
+  let subject =
+    vc.CredentialSubject(
+      id: None,
+      claims: dict.from_list([#("name", dynamic.string("Alice"))]),
+    )
+  let credential = vc.new("https://example.org/community", subject)
+
+  assert vc.validate(credential) == Ok(Nil)
+}
+
+fn rejects_subject_with_only_an_id() {
+  let subject =
+    vc.CredentialSubject(id: Some("did:example:alice"), claims: dict.new())
+  let credential = vc.new("https://example.org/community", subject)
+
+  let assert Error(_) = vc.validate(credential)
+  Nil
+}
+
+fn ignores_id_in_subject_claims() {
+  let subject =
+    vc.CredentialSubject(
+      id: None,
+      claims: dict.from_list([#("id", dynamic.string("did:example:alice"))]),
+    )
+  let credential = vc.new("https://example.org/community", subject)
+
+  assert vc.validate(credential) == Error(vc.MissingSubjectClaims)
 }
 
 fn round_trips_credential_with_nested_claims() {

@@ -32,6 +32,7 @@ pub type Credential {
 
 /// The subject's optional identifier and its claims.
 /// Claims are the properties of the subject object other than `id`.
+/// A subject needs at least one claim to pass [validate](#validate).
 pub type CredentialSubject {
   CredentialSubject(id: Option(String), claims: Dict(String, Dynamic))
 }
@@ -44,6 +45,8 @@ pub type ValidationError {
   MissingVerifiableCredentialType
   /// The issuer string could not be parsed as a URI with a scheme.
   InvalidIssuer
+  /// The subject has no claims.
+  MissingSubjectClaims
 }
 
 /// Creates a credential with the VC 2.0 base context and the
@@ -84,7 +87,7 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
 /// Other top-level fields are preserved in the extension dictionary.
 ///
 /// The decoder checks the shape of these fields. Use [validate](#validate)
-/// to check the base context, required credential type, and issuer after decoding.
+/// to check the base context, required credential type, issuer, and subject claims.
 ///
 /// ## Example
 ///
@@ -262,6 +265,7 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 /// that `VerifiableCredential` appears anywhere in the type list.
 /// The issuer string must parse as a URI with a scheme. The check applies to
 /// HTTPS URLs and DIDs alike and performs no scheme-specific validation.
+/// The subject must have at least one claim. Its identifier is optional.
 ///
 /// ## Example
 ///
@@ -278,6 +282,22 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 /// let result = shoebox_vc.validate(credential)
 /// assert result == Error(shoebox_vc.InvalidBaseContext)
 /// ```
+///
+/// A subject ID by itself is insufficient:
+///
+/// ```gleam
+/// import gleam/dict
+/// import gleam/option.{Some}
+/// import shoebox_vc
+///
+/// let subject =
+///   shoebox_vc.CredentialSubject(
+///     id: Some("did:example:alice"),
+///     claims: dict.new(),
+///   )
+/// let credential = shoebox_vc.new("https://example.org/community", subject)
+/// assert shoebox_vc.validate(credential) == Error(shoebox_vc.MissingSubjectClaims)
+/// ```
 pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
   use Nil <- result.try(case credential.contexts {
     ["https://www.w3.org/ns/credentials/v2", ..] -> Ok(Nil)
@@ -291,8 +311,13 @@ pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
     },
   )
 
-  case uri.parse(credential.issuer) {
+  use Nil <- result.try(case uri.parse(credential.issuer) {
     Ok(uri.Uri(scheme: Some(_), ..)) -> Ok(Nil)
     _ -> Error(InvalidIssuer)
+  })
+
+  case credential.subject.claims |> delete("id") |> dict.is_empty {
+    True -> Error(MissingSubjectClaims)
+    False -> Ok(Nil)
   }
 }

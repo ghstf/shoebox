@@ -12,7 +12,7 @@ checks the signature, credential structure, and expected issuer.
 ## Installation
 
 ```sh
-gleam add shoebox_vc_jose shoebox_vc gose gleam_stdlib
+gleam add shoebox_vc_jose
 ```
 
 ## Usage

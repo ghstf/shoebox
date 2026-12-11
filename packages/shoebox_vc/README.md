@@ -15,7 +15,7 @@ presence of a subject claim. Validity bounds are carried as strings.
 ## Installation
 
 ```sh
-gleam add shoebox_vc gleam_stdlib gleam_json
+gleam add shoebox_vc
 ```
 
 ## Usage

@@ -12,7 +12,7 @@ document exposes the public key as a JWK for signing relationships.
 ## Installation
 
 ```sh
-gleam add shoebox_did shoebox_did_key
+gleam add shoebox_did_key
 ```
 
 ## Usage

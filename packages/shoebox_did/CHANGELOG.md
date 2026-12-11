@@ -1,3 +1,12 @@
+## [shoebox_did-v0.3.0] - 2026-12-11
+
+### Features
+
+- Add JSON encoding for DID docs
+
+### Bug Fixes
+
+- Reject duplicate key IDs and find embedded assertion keys
 ## [shoebox_did-v0.2.0] - 2026-12-10
 
 ### Features
@@ -12,6 +21,10 @@
 ### Refactor
 
 - Separate document decoding from validation
+
+### Miscellaneous Tasks
+
+- Prepare shoebox_did v0.2.0
 ## [shoebox_did-v0.1.0] - 2026-12-10
 
 ### Features

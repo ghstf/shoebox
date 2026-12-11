@@ -1,5 +1,5 @@
 name = "shoebox_did"
-version = "0.2.0"
+version = "0.3.0"
 gleam = ">= 1.19.2 and < 2.0.0"
 description = "Parse decentralized identifiers, DID URLs, and DID documents."
 licences = ["MIT"]

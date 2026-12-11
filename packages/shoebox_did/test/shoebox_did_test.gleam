@@ -90,19 +90,18 @@ fn encodes_minimal_document() {
 }
 
 fn round_trips_document_json() {
-  let method =
-    "{\"id\":\"#key\",\"type\":\"JsonWebKey\",
+  let method = fn(id) { "{\"id\":\"" <> id <> "\",\"type\":\"JsonWebKey\",
     \"controller\":\"did:example:alice\",\"publicKeyJwk\":{
       \"kty\":\"OKP\",\"crv\":\"Ed25519\",
       \"x\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"
-    }}"
+    }}" }
   let input = "{
     \"id\":\"did:example:alice\",
     \"controller\":\"did:example:bob\",
     \"alsoKnownAs\":[\"https://example.org/alice\"],
-    \"verificationMethod\":[" <> method <> "],
+    \"verificationMethod\":[" <> method("#key") <> "],
     \"authentication\":[\"#key\"],
-    \"assertionMethod\":[" <> method <> "],
+    \"assertionMethod\":[" <> method("#assertion-key") <> "],
     \"keyAgreement\":[\"#key\"],
     \"capabilityInvocation\":[\"#key\"],
     \"capabilityDelegation\":[\"#key\"],

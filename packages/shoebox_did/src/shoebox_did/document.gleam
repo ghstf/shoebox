@@ -98,6 +98,8 @@ pub type ParseError {
   InvalidAlsoKnownAs(value: String)
   /// A verification method identifier is an invalid DID URL.
   InvalidVerificationMethodId(url.ParseError)
+  /// More than one verification method defines the same resolved identifier.
+  DuplicateVerificationMethodId(DidUrl)
   /// The public JWK is not an Ed25519 key.
   UnsupportedJwk(key_type: String, curve: String)
   /// The public key is not an unpadded base64url encoding of 32 bytes.
@@ -373,18 +375,34 @@ fn validate_document(decoded: DecodedDocument) -> Result(Document, ParseError) {
   ))
   use services <- result.try(parse_services(base, decoded.services))
 
-  Ok(Document(
-    id: id,
-    controller: controllers,
-    also_known_as: also_known_as,
-    verification_methods: verification_methods,
-    authentication: authentication,
-    assertion_method: assertion_method,
-    key_agreement: key_agreement,
-    capability_invocation: capability_invocation,
-    capability_delegation: capability_delegation,
-    services: services,
-  ))
+  let document =
+    Document(
+      id: id,
+      controller: controllers,
+      also_known_as: also_known_as,
+      verification_methods: verification_methods,
+      authentication: authentication,
+      assertion_method: assertion_method,
+      key_agreement: key_agreement,
+      capability_invocation: capability_invocation,
+      capability_delegation: capability_delegation,
+      services: services,
+    )
+
+  use _ <- result.try(
+    list.try_fold(
+      defined_verification_methods(document),
+      set.new(),
+      fn(seen, method) {
+        case set.contains(seen, method.id) {
+          True -> Error(DuplicateVerificationMethodId(method.id))
+          False -> Ok(set.insert(seen, method.id))
+        }
+      },
+    ),
+  )
+
+  Ok(document)
 }
 
 fn relationship_field(
@@ -583,9 +601,30 @@ fn valid_ed25519_public_key(encoded: String) -> Bool {
   }
 }
 
-/// Finds an assertion method by its DID URL within the document.
-/// Returns `Error(Nil)` if the ID is absent from `assertionMethod` or
-/// its reference has no matching entry in `verificationMethod`.
+fn defined_verification_methods(
+  document: Document,
+) -> List(VerificationMethod) {
+  let relationships =
+    list.flatten([
+      document.authentication,
+      document.assertion_method,
+      document.key_agreement,
+      document.capability_invocation,
+      document.capability_delegation,
+    ])
+  let embedded =
+    list.filter_map(relationships, fn(entry) {
+      case entry {
+        Embedded(method) -> Ok(method)
+        Reference(_) -> Error(Nil)
+      }
+    })
+
+  list.append(document.verification_methods, embedded)
+}
+
+/// Finds a uniquely defined verification method authorized by `assertionMethod`.
+/// The definition can be top-level or embedded in a verification relationship.
 ///
 /// ## Example
 ///
@@ -601,7 +640,7 @@ pub fn find_assertion_method(
   document: Document,
   id: DidUrl,
 ) -> Result(VerificationMethod, Nil) {
-  use entry <- result.try(
+  use _ <- result.try(
     list.find(document.assertion_method, fn(entry) {
       case entry {
         Embedded(method) -> method.id == id
@@ -610,11 +649,12 @@ pub fn find_assertion_method(
     }),
   )
 
-  case entry {
-    Embedded(method) -> Ok(method)
-    Reference(reference) ->
-      list.find(document.verification_methods, fn(method) {
-        method.id == reference
-      })
+  case
+    list.filter(defined_verification_methods(document), fn(method) {
+      method.id == id
+    })
+  {
+    [method] -> Ok(method)
+    _ -> Error(Nil)
   }
 }

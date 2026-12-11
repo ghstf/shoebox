@@ -25,6 +25,8 @@ fn run_unit_tests() {
   accepts_base_context_first()
   rejects_base_context_in_second_position()
   rejects_empty_context_list()
+  accepts_base_type_after_custom_type()
+  rejects_missing_base_type()
 }
 
 fn decodes_membership_credential() {
@@ -93,6 +95,36 @@ fn rejects_empty_context_list() {
     |> vc.decode_credential
 
   assert vc.validate(credential) == Error(vc.InvalidBaseContext)
+}
+
+fn accepts_base_type_after_custom_type() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.decode_credential
+
+  let credential =
+    vc.Credential(..credential, types: [
+      "MembershipCredential",
+      "VerifiableCredential",
+    ])
+
+  assert vc.validate(credential) == Ok(Nil)
+}
+
+fn rejects_missing_base_type() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.decode_credential
+
+  let credential = vc.Credential(..credential, types: ["MembershipCredential"])
+
+  assert vc.validate(credential) == Error(vc.MissingVerifiableCredentialType)
 }
 
 fn membership_credential(contexts: List(String), issuer: json.Json) -> String {

@@ -4,7 +4,9 @@ import gleam/dict.{type Dict, delete}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/json
+import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 
 /// The core fields of a credential with a string issuer and one subject.
 /// The context and type lists preserve their order from the JSON input.
@@ -27,13 +29,15 @@ pub type CredentialSubject {
 pub type ValidationError {
   /// The context list is empty or starts with a value other than the VC 2.0 base context.
   InvalidBaseContext
+  /// The type list does not include `VerifiableCredential`.
+  MissingVerifiableCredentialType
 }
 
 /// Decodes JSON with string arrays for `@context` and `type`,
 /// a string `issuer`, and one `credentialSubject` object.
 ///
 /// The decoder checks the shape of these fields. Use [validate](#validate)
-/// to check the base context after decoding.
+/// to check the base context and required credential type after decoding.
 ///
 /// ## Example
 ///
@@ -79,8 +83,8 @@ fn credential_subject_decoder() -> decode.Decoder(CredentialSubject) {
   decode.success(CredentialSubject(id, delete(claims, "id")))
 }
 
-/// Checks that the VC 2.0 base context is the first entry in the context list.
-/// Additional contexts may follow it.
+/// Checks that the VC 2.0 base context comes first in the context list and
+/// that `VerifiableCredential` appears anywhere in the type list.
 ///
 /// ## Example
 ///
@@ -98,8 +102,13 @@ fn credential_subject_decoder() -> decode.Decoder(CredentialSubject) {
 /// assert result == Error(shoebox_vc.InvalidBaseContext)
 /// ```
 pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
-  case credential.contexts {
+  use Nil <- result.try(case credential.contexts {
     ["https://www.w3.org/ns/credentials/v2", ..] -> Ok(Nil)
     _ -> Error(InvalidBaseContext)
+  })
+
+  case list.contains(credential.types, "VerifiableCredential") {
+    True -> Ok(Nil)
+    False -> Error(MissingVerifiableCredentialType)
   }
 }

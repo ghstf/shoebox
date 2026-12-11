@@ -1,8 +1,10 @@
 //// Compact JWS for W3C Verifiable Credentials (`vc+jwt`).
 
 import gleam/bit_array
+import gleam/dict
 import gleam/json
 import gleam/result
+import gleam/string
 import gose
 import gose/jose/jws
 import shoebox_vc as vc
@@ -70,4 +72,94 @@ pub fn sign(
   )
 
   jws.serialize_compact(signed) |> result.map_error(JwsFailed)
+}
+
+/// An error while verifying a compact VC JWT.
+pub type VerifyError {
+  /// The token could not be parsed as a compact JWS.
+  InvalidToken(gose.GoseError)
+  /// The configured key or signature failed ES256 verification.
+  VerificationFailed(gose.GoseError)
+  /// The payload is detached or unencoded.
+  UnsupportedPayload
+  /// The protected type identifies a different format.
+  UnexpectedType(String)
+  /// The payload is not valid UTF-8.
+  InvalidPayloadEncoding
+  /// The payload could not be decoded as a credential.
+  InvalidCredentialJson(json.DecodeError)
+  /// The credential contains a top-level `vc` or `vp` claim.
+  ReservedClaim(String)
+  /// The decoded credential failed structural validation.
+  InvalidCredential(vc.ValidationError)
+  /// The credential's issuer differs from the expected issuer.
+  IssuerMismatch
+}
+
+/// Verifies a compact ES256 VC JWT with an authorized P-256 public key.
+///
+/// Checks credential structure and matches the issuer against `expected_issuer`.
+/// The protected `typ` is optional.
+pub fn verify(
+  token: String,
+  key: gose.Key(String),
+  expected_issuer: String,
+) -> Result(vc.Credential, VerifyError) {
+  use parsed <- result.try(
+    jws.parse_compact(token) |> result.map_error(InvalidToken),
+  )
+
+  use Nil <- result.try(
+    case jws.is_detached(parsed) || jws.has_unencoded_payload(parsed) {
+      True -> Error(UnsupportedPayload)
+      False -> Ok(Nil)
+    },
+  )
+
+  let algorithm = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
+  use verifier <- result.try(
+    jws.verifier(algorithm, keys: [key])
+    |> result.map_error(VerificationFailed),
+  )
+  use Nil <- result.try(
+    jws.verify(verifier, parsed) |> result.map_error(VerificationFailed),
+  )
+
+  use Nil <- result.try(case jws.typ(parsed) {
+    Error(Nil) -> Ok(Nil)
+    Ok(typ) ->
+      case string.lowercase(typ) {
+        "vc+jwt" | "application/vc+jwt" -> Ok(Nil)
+        _ -> Error(UnexpectedType(typ))
+      }
+  })
+
+  use payload <- result.try(
+    parsed
+    |> jws.payload
+    |> bit_array.to_string
+    |> result.replace_error(InvalidPayloadEncoding),
+  )
+  use credential <- result.try(
+    vc.parse(payload) |> result.map_error(InvalidCredentialJson),
+  )
+
+  use Nil <- result.try(
+    case
+      dict.has_key(credential.extensions, "vc"),
+      dict.has_key(credential.extensions, "vp")
+    {
+      True, _ -> Error(ReservedClaim("vc"))
+      False, True -> Error(ReservedClaim("vp"))
+      False, False -> Ok(Nil)
+    },
+  )
+  use Nil <- result.try(
+    vc.validate(credential) |> result.map_error(InvalidCredential),
+  )
+
+  case credential.issuer == expected_issuer {
+    True -> Ok(credential)
+    False -> Error(IssuerMismatch)
+  }
 }

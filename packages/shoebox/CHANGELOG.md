@@ -1,3 +1,8 @@
+## [shoebox-v0.4.0] - 2026-12-11
+
+### Features
+
+- Expose shoebox_vc API
 ## [shoebox-v0.3.0] - 2026-12-11
 
 ### Documentation
@@ -8,6 +13,7 @@
 ### Miscellaneous Tasks
 
 - Sync shoebox dependency manifest
+- Prepare shoebox v0.3.0
 ## [shoebox-v0.2.0] - 2026-12-10
 
 ### Features

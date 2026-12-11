@@ -1,5 +1,5 @@
 name = "shoebox"
-version = "0.3.0"
+version = "0.4.0"
 gleam = ">= 1.19.2 and < 2.0.0"
 description = "Self-sovereign identity for Gleam."
 licences = ["MIT"]

@@ -1,3 +1,13 @@
+## [shoebox-v0.3.0] - 2026-12-11
+
+### Documentation
+
+- Remove did-key from library list
+- Add website and simplify package READMEs
+
+### Miscellaneous Tasks
+
+- Sync shoebox dependency manifest
 ## [shoebox-v0.2.0] - 2026-12-10
 
 ### Features
@@ -13,6 +23,10 @@
 ### Testing
 
 - Remove redundant wrapper tests
+
+### Miscellaneous Tasks
+
+- Prepare shoebox v0.2.0
 ## [shoebox-v0.1.0] - 2026-12-10
 
 ### Features

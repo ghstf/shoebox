@@ -7,6 +7,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/uri
 
 const credential_keys = [
   "id", "@context", "type", "issuer", "credentialSubject", "validFrom",
@@ -41,6 +42,8 @@ pub type ValidationError {
   InvalidBaseContext
   /// The type list does not include `VerifiableCredential`.
   MissingVerifiableCredentialType
+  /// The issuer string could not be parsed as a URI with a scheme.
+  InvalidIssuer
 }
 
 /// Creates a credential with the VC 2.0 base context and the
@@ -81,7 +84,7 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
 /// Other top-level fields are preserved in the extension dictionary.
 ///
 /// The decoder checks the shape of these fields. Use [validate](#validate)
-/// to check the base context and required credential type after decoding.
+/// to check the base context, required credential type, and issuer after decoding.
 ///
 /// ## Example
 ///
@@ -257,6 +260,8 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 
 /// Checks that the VC 2.0 base context comes first in the context list and
 /// that `VerifiableCredential` appears anywhere in the type list.
+/// The issuer string must parse as a URI with a scheme. The check applies to
+/// HTTPS URLs and DIDs alike and performs no scheme-specific validation.
 ///
 /// ## Example
 ///
@@ -279,8 +284,15 @@ pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
     _ -> Error(InvalidBaseContext)
   })
 
-  case list.contains(credential.types, "VerifiableCredential") {
-    True -> Ok(Nil)
-    False -> Error(MissingVerifiableCredentialType)
+  use Nil <- result.try(
+    case list.contains(credential.types, "VerifiableCredential") {
+      True -> Ok(Nil)
+      False -> Error(MissingVerifiableCredentialType)
+    },
+  )
+
+  case uri.parse(credential.issuer) {
+    Ok(uri.Uri(scheme: Some(_), ..)) -> Ok(Nil)
+    _ -> Error(InvalidIssuer)
   }
 }

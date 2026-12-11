@@ -37,6 +37,8 @@ fn run_unit_tests() {
   omits_absent_validity_bounds()
   round_trips_custom_credential_fields()
   encodes_standard_fields_from_the_credential()
+  accepts_did_issuer()
+  rejects_relative_issuer()
 }
 
 fn constructs_credential_with_v2_defaults() {
@@ -232,6 +234,28 @@ fn rejects_missing_base_type() {
   let credential = vc.Credential(..credential, types: ["MembershipCredential"])
 
   assert vc.validate(credential) == Error(vc.MissingVerifiableCredentialType)
+}
+
+fn accepts_did_issuer() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("did:example:community"),
+    )
+    |> vc.parse
+
+  assert vc.validate(credential) == Ok(Nil)
+}
+
+fn rejects_relative_issuer() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("/issuers/community"),
+    )
+    |> vc.parse
+
+  assert vc.validate(credential) == Error(vc.InvalidIssuer)
 }
 
 fn round_trips_credential_with_nested_claims() {

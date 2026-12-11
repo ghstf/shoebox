@@ -96,6 +96,28 @@ run = '''
   git-cliff "${args[@]}"
 '''
 
+[tasks."changelog:vc"]
+description = "Generate the shoebox_vc changelog"
+usage = '''
+arg "<version>" help="Release version, such as 0.1.0"
+flag "--dry" help="Print the changelog without writing it"
+'''
+shell = "bash -c"
+run = '''
+  output=packages/shoebox_vc/CHANGELOG.md
+  args=(
+    --tag-pattern '^shoebox_vc-v[0-9]'
+    --include-path 'packages/shoebox_vc/**'
+    --tag "shoebox_vc-v${usage_version:?}"
+  )
+  if [[ ${usage_dry:-false} == true ]]; then
+    printf 'Would write %s\n\n' "$output"
+  else
+    args+=(--output "$output")
+  fi
+  git-cliff "${args[@]}"
+'''
+
 [tasks."docs:build"]
 description = "Build the JavaScript resolver for the Shoebox website"
 dir = "docs"

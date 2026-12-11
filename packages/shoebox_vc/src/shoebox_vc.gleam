@@ -17,6 +17,8 @@ pub type Credential {
     types: List(String),
     issuer: String,
     subject: CredentialSubject,
+    valid_from: Option(String),
+    valid_until: Option(String),
   )
 }
 
@@ -61,6 +63,8 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
     types: ["VerifiableCredential"],
     issuer: issuer,
     subject: subject,
+    valid_from: None,
+    valid_until: None,
   )
 }
 
@@ -99,8 +103,26 @@ pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
       "credentialSubject",
       credential_subject_decoder(),
     )
+    use valid_from <- decode.optional_field(
+      "validFrom",
+      None,
+      decode.map(decode.string, Some),
+    )
+    use valid_until <- decode.optional_field(
+      "validUntil",
+      None,
+      decode.map(decode.string, Some),
+    )
 
-    decode.success(Credential(id, contexts, types, issuer, subject))
+    decode.success(Credential(
+      id,
+      contexts,
+      types,
+      issuer,
+      subject,
+      valid_from,
+      valid_until,
+    ))
   }
 
   json.parse(input, decoder)
@@ -119,8 +141,8 @@ pub type EncodeError {
   InvalidSubjectClaim(property: String)
 }
 
-/// Encodes a credential as JSON. The credential and subject IDs are each
-/// included only when present.
+/// Encodes a credential as JSON. The credential ID, subject ID, and each
+/// validity bound are included only when present.
 ///
 /// ## Example
 ///
@@ -153,6 +175,14 @@ pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
   ]
   let fields = case credential.id {
     Some(id) -> [#("id", json.string(id)), ..fields]
+    None -> fields
+  }
+  let fields = case credential.valid_from {
+    Some(valid_from) -> [#("validFrom", json.string(valid_from)), ..fields]
+    None -> fields
+  }
+  let fields = case credential.valid_until {
+    Some(valid_until) -> [#("validUntil", json.string(valid_until)), ..fields]
     None -> fields
   }
 

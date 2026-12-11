@@ -33,6 +33,8 @@ fn run_unit_tests() {
   constructs_credential_with_v2_defaults()
   round_trips_credential_id_and_subject_id()
   omits_absent_credential_id()
+  round_trips_credential_validity_period()
+  omits_absent_validity_bounds()
 }
 
 fn constructs_credential_with_v2_defaults() {
@@ -52,6 +54,8 @@ fn constructs_credential_with_v2_defaults() {
       types: ["VerifiableCredential"],
       issuer: issuer,
       subject: subject,
+      valid_from: None,
+      valid_until: None,
     )
   assert vc.validate(credential) == Ok(Nil)
 }
@@ -89,6 +93,44 @@ fn omits_absent_credential_id() {
       decode.dict(decode.string, decode.dynamic),
     )
   assert !dict.has_key(fields, "id")
+}
+
+fn round_trips_credential_validity_period() {
+  let input =
+    "{
+    \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
+    \"type\": [\"VerifiableCredential\"],
+    \"issuer\": \"https://example.org/community\",
+    \"credentialSubject\": {\"id\": \"did:example:alice\"},
+    \"validFrom\": \"2026-01-01T00:00:00Z\",
+    \"validUntil\": \"2027-01-01T00:00:00Z\"
+  }"
+  let assert Ok(credential) = vc.parse(input)
+  assert credential.valid_from == Some("2026-01-01T00:00:00Z")
+  assert credential.valid_until == Some("2027-01-01T00:00:00Z")
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+}
+
+fn omits_absent_validity_bounds() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.parse
+  assert credential.valid_from == None
+  assert credential.valid_until == None
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(fields) =
+    json.parse(
+      json.to_string(encoded),
+      decode.dict(decode.string, decode.dynamic),
+    )
+  assert !dict.has_key(fields, "validFrom")
+  assert !dict.has_key(fields, "validUntil")
 }
 
 fn decodes_membership_credential() {
@@ -222,6 +264,8 @@ fn encodes_credential_without_a_subject_id() {
           #("membershipLevel", dynamic.string("supporting")),
         ]),
       ),
+      valid_from: None,
+      valid_until: None,
     )
   let assert Ok(encoded) = vc.to_json(credential)
   let assert Ok(fields) =

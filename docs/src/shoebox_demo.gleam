@@ -1,5 +1,3 @@
-// Adapt Shoebox's Ed25519 signing documents for the docs website.
-
 import gleam/json
 import gleam/option
 import gleam/result

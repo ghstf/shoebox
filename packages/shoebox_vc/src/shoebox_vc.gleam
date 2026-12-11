@@ -8,8 +8,14 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 
+const credential_keys = [
+  "id", "@context", "type", "issuer", "credentialSubject", "validFrom",
+  "validUntil",
+]
+
 /// The core fields of a credential with a string issuer and one subject.
 /// The context and type lists preserve their order from the JSON input.
+/// Other top-level fields are stored in `extensions`.
 pub type Credential {
   Credential(
     id: Option(String),
@@ -19,6 +25,7 @@ pub type Credential {
     subject: CredentialSubject,
     valid_from: Option(String),
     valid_until: Option(String),
+    extensions: Dict(String, Dynamic),
   )
 }
 
@@ -65,11 +72,13 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
     subject: subject,
     valid_from: None,
     valid_until: None,
+    extensions: dict.new(),
   )
 }
 
 /// Decodes JSON with string arrays for `@context` and `type`,
 /// a string `issuer`, and one `credentialSubject` object.
+/// Other top-level fields are preserved in the extension dictionary.
 ///
 /// The decoder checks the shape of these fields. Use [validate](#validate)
 /// to check the base context and required credential type after decoding.
@@ -113,6 +122,7 @@ pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
       None,
       decode.map(decode.string, Some),
     )
+    use fields <- decode.then(decode.dict(decode.string, decode.dynamic))
 
     decode.success(Credential(
       id,
@@ -122,6 +132,7 @@ pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
       subject,
       valid_from,
       valid_until,
+      dict.drop(fields, credential_keys),
     ))
   }
 
@@ -139,10 +150,13 @@ fn credential_subject_decoder() -> decode.Decoder(CredentialSubject) {
 pub type EncodeError {
   /// A subject claim contains a value that cannot be represented in JSON.
   InvalidSubjectClaim(property: String)
+  /// A top-level extension contains a value that cannot be represented in JSON.
+  InvalidCredentialExtension(property: String)
 }
 
 /// Encodes a credential as JSON. The credential ID, subject ID, and each
 /// validity bound are included only when present.
+/// Keys for modeled fields are ignored in the extension dictionary.
 ///
 /// ## Example
 ///
@@ -166,12 +180,18 @@ pub type EncodeError {
 /// ```
 pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
   use subject <- result.try(subject_to_json(credential.subject))
+  use extensions <- result.try(
+    credential.extensions
+    |> dict.drop(credential_keys)
+    |> encode_fields(InvalidCredentialExtension),
+  )
 
   let fields = [
     #("@context", json.array(credential.contexts, json.string)),
     #("type", json.array(credential.types, json.string)),
     #("issuer", json.string(credential.issuer)),
     #("credentialSubject", subject),
+    ..extensions
   ]
   let fields = case credential.id {
     Some(id) -> [#("id", json.string(id)), ..fields]
@@ -195,13 +215,7 @@ fn subject_to_json(
   use fields <- result.try(
     subject.claims
     |> delete("id")
-    |> dict.to_list
-    |> list.try_map(fn(entry) {
-      let #(property, value) = entry
-      decode.run(value, json_value_decoder())
-      |> result.map(fn(value) { #(property, value) })
-      |> result.replace_error(InvalidSubjectClaim(property))
-    }),
+    |> encode_fields(InvalidSubjectClaim),
   )
 
   let fields = case subject.id {
@@ -210,6 +224,20 @@ fn subject_to_json(
   }
 
   Ok(json.object(fields))
+}
+
+fn encode_fields(
+  fields: Dict(String, Dynamic),
+  invalid_value: fn(String) -> EncodeError,
+) -> Result(List(#(String, json.Json)), EncodeError) {
+  fields
+  |> dict.to_list
+  |> list.try_map(fn(entry) {
+    let #(property, value) = entry
+    decode.run(value, json_value_decoder())
+    |> result.map(fn(value) { #(property, value) })
+    |> result.replace_error(invalid_value(property))
+  })
 }
 
 fn json_value_decoder() -> decode.Decoder(json.Json) {

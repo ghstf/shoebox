@@ -35,6 +35,8 @@ fn run_unit_tests() {
   omits_absent_credential_id()
   round_trips_credential_validity_period()
   omits_absent_validity_bounds()
+  round_trips_custom_credential_fields()
+  encodes_standard_fields_from_the_credential()
 }
 
 fn constructs_credential_with_v2_defaults() {
@@ -56,6 +58,7 @@ fn constructs_credential_with_v2_defaults() {
       subject: subject,
       valid_from: None,
       valid_until: None,
+      extensions: dict.new(),
     )
   assert vc.validate(credential) == Ok(Nil)
 }
@@ -251,6 +254,47 @@ fn round_trips_credential_with_nested_claims() {
   assert vc.parse(json.to_string(encoded)) == Ok(credential)
 }
 
+fn round_trips_custom_credential_fields() {
+  let input =
+    "{
+    \"@context\": [
+      \"https://www.w3.org/ns/credentials/v2\",
+      \"https://example.org/contexts/membership/v1\"
+    ],
+    \"type\": [\"VerifiableCredential\", \"MembershipCredential\"],
+    \"issuer\": \"https://example.org/community\",
+    \"credentialSubject\": {\"id\": \"did:example:alice\"},
+    \"membershipProgram\": {\"name\": \"Community membership\"}
+  }"
+  let assert Ok(credential) = vc.parse(input)
+  assert dict.keys(credential.extensions) == ["membershipProgram"]
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+}
+
+fn encodes_standard_fields_from_the_credential() {
+  let credential =
+    vc.new(
+      "https://example.org/community",
+      vc.CredentialSubject(id: Some("did:example:alice"), claims: dict.new()),
+    )
+  let credential =
+    vc.Credential(
+      ..credential,
+      extensions: dict.from_list([
+        #("issuer", dynamic.string("https://example.org/other")),
+        #("id", dynamic.string("https://example.org/credentials/123")),
+      ]),
+    )
+
+  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(decoded) = vc.parse(json.to_string(encoded))
+  assert decoded.issuer == credential.issuer
+  assert decoded.id == None
+  assert decoded.extensions == dict.new()
+}
+
 fn encodes_credential_without_a_subject_id() {
   let credential =
     vc.Credential(
@@ -266,6 +310,7 @@ fn encodes_credential_without_a_subject_id() {
       ),
       valid_from: None,
       valid_until: None,
+      extensions: dict.new(),
     )
   let assert Ok(encoded) = vc.to_json(credential)
   let assert Ok(fields) =

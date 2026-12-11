@@ -173,9 +173,54 @@ pre {
   font-size: var(--font-size-0, .875rem);
 }
 
-pre.shiki,
-#did-json {
-  background: var(--lilac);
+.json-output {
+  background: color-mix(in srgb, var(--lilac) 50%, var(--paper));
+  color: var(--ink);
+}
+
+.json-key {
+  color: #713064;
+}
+
+.json-string {
+  color: #17636a;
+}
+
+.json-literal {
+  color: #98425e;
+}
+
+.gleam-code {
+  background: #2d2230;
+  color: #f2e8ff;
+}
+
+.gleam-keyword {
+  color: #ffaff3;
+}
+
+.gleam-function {
+  color: #a6d6ff;
+}
+
+.gleam-operator {
+  color: #a6f0fc;
+}
+
+.gleam-string {
+  color: #b8ebc9;
+}
+
+.gleam-label {
+  color: #edbacd;
+}
+
+.gleam-type {
+  color: #ffe4a8;
+}
+
+.gleam-italic {
+  font-style: italic;
 }
 
 .demo-tabs {
@@ -186,19 +231,29 @@ pre.shiki,
 }
 
 .demo-tabs [role="tab"] {
-  margin-block-end: -1px;
   padding: .5rem 1rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--rule);
+  border-block-end: 0;
   border-radius: .75rem .75rem 0 0;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 650;
+  cursor: pointer;
+}
+
+.demo-tabs [aria-selected="false"]:hover:not(:disabled) {
+  background: var(--pink);
+}
+
+.demo-tabs [role="tab"]:disabled {
+  cursor: default;
+  opacity: .6;
 }
 
 .demo-tabs [aria-selected="true"] {
-  border-color: var(--rule);
-  border-block-end-color: var(--lilac);
+  margin-block-end: -1px;
+  border-block-end: 1px solid var(--lilac);
   background: var(--lilac);
 }
 
@@ -213,6 +268,7 @@ pre.shiki,
   font-weight: 650;
 }
 
+.vc-demo input,
 .did-demo textarea,
 .did-demo input {
   display: block;
@@ -228,6 +284,67 @@ pre.shiki,
 
 .did-demo textarea {
   resize: vertical;
+}
+
+.vc-demo:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .vc-demo:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vc-label {
+  margin: 0;
+  font-weight: 650;
+}
+
+#vc-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#vc-fields label {
+  font-weight: 650;
+}
+
+#vc-fields input {
+  margin-block-end: 1rem;
+}
+
+.vc-code,
+#vc-status {
+  grid-column: 1 / -1;
+}
+
+#vc-json {
+  min-block-size: 14rem;
+}
+
+#vc-status {
+  margin: 0;
+  padding: .75rem 1rem;
+  border: 1px solid #efbbcd;
+  border-radius: .75rem;
+  background: #fff0f4;
+  color: #88264f;
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#vc-status:empty {
+  position: absolute;
+  padding: 0;
+  border: 0;
 }
 
 .did-actions {

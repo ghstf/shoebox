@@ -3,6 +3,38 @@ import {
   inspect_url,
   resolve,
 } from "../../build/dev/javascript/shoebox_demo/shoebox_demo.mjs";
+import {
+  generate as generateCredential,
+  validate as validateCredential,
+} from "../../build/dev/javascript/shoebox_demo/credential_demo.mjs";
+
+const tabs = [...document.querySelectorAll(".demo-tabs [role=tab]")];
+
+function selectDemo(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener("click", () => selectDemo(tab));
+  tab.addEventListener("keydown", (event) => {
+    const positions = {
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const next = tabs[positions[event.key]];
+    if (!next || next.disabled) return;
+    event.preventDefault();
+    selectDemo(next);
+    next.focus();
+  });
+}
 
 const input = document.querySelector("#did-input");
 const reference = document.querySelector("#did-reference");
@@ -25,6 +57,25 @@ const views = {
 let active = "document";
 let didDocument;
 
+function renderJson(target, value) {
+  const json = JSON.stringify(value, null, 2);
+  const tokens = /("(?:\\.|[^"\\])*")(?=\s*:)|"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|\b(?:true|false|null)\b/gi;
+  const highlighted = document.createDocumentFragment();
+  let offset = 0;
+
+  for (const match of json.matchAll(tokens)) {
+    const [text, key] = match;
+    highlighted.append(json.slice(offset, match.index));
+    const span = document.createElement("span");
+    span.className = key ? "json-key" : text.startsWith('"') ? "json-string" : "json-literal";
+    span.textContent = text;
+    highlighted.append(span);
+    offset = match.index + text.length;
+  }
+  highlighted.append(json.slice(offset));
+  target.replaceChildren(highlighted);
+}
+
 function render() {
   const view = views[active];
   label.textContent = view.label;
@@ -36,7 +87,7 @@ function render() {
   urlTable.hidden = true;
 
   if (!view.run) {
-    output.textContent = JSON.stringify(didDocument, null, 2);
+    renderJson(output, didDocument);
     return;
   }
 
@@ -49,7 +100,7 @@ function render() {
       }
       urlTable.hidden = false;
     } else {
-      output.textContent = JSON.stringify(value, null, 2);
+      renderJson(output, value);
     }
   } else {
     status.textContent = result[0];
@@ -101,3 +152,36 @@ reference.addEventListener("input", () => {
 });
 updateIdentifier();
 input.disabled = false;
+
+const credentialOutput = document.querySelector("#vc-output");
+const credentialStatus = document.querySelector("#vc-status");
+const credentialForm = document.querySelector("#vc-form");
+const credentialFields = document.querySelector("#vc-fields");
+const issuerField = document.querySelector("#vc-issuer");
+const subjectField = document.querySelector("#vc-subject");
+const membershipField = document.querySelector("#vc-membership");
+function renderCredential() {
+  const result = generateCredential(
+    issuerField.value,
+    subjectField.value,
+    membershipField.value,
+  );
+  if (!result.isOk()) {
+    credentialOutput.textContent = "";
+    credentialStatus.textContent = result[0];
+    return;
+  }
+
+  const raw = result[0];
+  renderJson(credentialOutput, JSON.parse(raw));
+  const validation = validateCredential(raw);
+  credentialStatus.textContent = validation.isOk() ? "" : validation[0];
+}
+
+credentialForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  renderCredential();
+});
+renderCredential();
+credentialFields.disabled = false;
+document.querySelector("#vc-tab").disabled = false;

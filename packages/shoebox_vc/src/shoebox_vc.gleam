@@ -83,6 +83,88 @@ fn credential_subject_decoder() -> decode.Decoder(CredentialSubject) {
   decode.success(CredentialSubject(id, delete(claims, "id")))
 }
 
+/// An error from encoding a credential as JSON.
+pub type EncodeError {
+  /// A subject claim contains a value that cannot be represented in JSON.
+  InvalidSubjectClaim(property: String)
+}
+
+/// Encodes a credential as JSON. The subject's optional ID controls whether
+/// `id` appears in the subject object.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/dict
+/// import gleam/dynamic
+/// import gleam/json
+/// import gleam/option.{None}
+/// import shoebox_vc
+///
+/// let credential =
+///   shoebox_vc.Credential(
+///     contexts: ["https://www.w3.org/ns/credentials/v2"],
+///     types: ["VerifiableCredential"],
+///     issuer: "https://example.org/community",
+///     subject: shoebox_vc.CredentialSubject(
+///       id: None,
+///       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
+///     ),
+///   )
+/// let assert Ok(encoded) = shoebox_vc.to_json(credential)
+/// assert shoebox_vc.decode_credential(json.to_string(encoded)) == Ok(credential)
+/// ```
+pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
+  use subject <- result.try(subject_to_json(credential.subject))
+
+  Ok(
+    json.object([
+      #("@context", json.array(credential.contexts, json.string)),
+      #("type", json.array(credential.types, json.string)),
+      #("issuer", json.string(credential.issuer)),
+      #("credentialSubject", subject),
+    ]),
+  )
+}
+
+fn subject_to_json(
+  subject: CredentialSubject,
+) -> Result(json.Json, EncodeError) {
+  use fields <- result.try(
+    subject.claims
+    |> delete("id")
+    |> dict.to_list
+    |> list.try_map(fn(entry) {
+      let #(property, value) = entry
+      decode.run(value, json_value_decoder())
+      |> result.map(fn(value) { #(property, value) })
+      |> result.replace_error(InvalidSubjectClaim(property))
+    }),
+  )
+
+  let fields = case subject.id {
+    Some(id) -> [#("id", json.string(id)), ..fields]
+    None -> fields
+  }
+
+  Ok(json.object(fields))
+}
+
+fn json_value_decoder() -> decode.Decoder(json.Json) {
+  use <- decode.recursive
+  decode.one_of(decode.map(decode.string, json.string), or: [
+    decode.map(decode.bool, json.bool),
+    decode.map(decode.int, json.int),
+    decode.map(decode.float, json.float),
+    decode.map(decode.list(json_value_decoder()), json.preprocessed_array),
+    decode.map(decode.dict(decode.string, json_value_decoder()), fn(fields) {
+      json.object(dict.to_list(fields))
+    }),
+  ])
+  |> decode.optional
+  |> decode.map(option.unwrap(_, json.null()))
+}
+
 /// Checks that the VC 2.0 base context comes first in the context list and
 /// that `VerifiableCredential` appears anywhere in the type list.
 ///

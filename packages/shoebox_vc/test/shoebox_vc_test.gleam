@@ -1,7 +1,8 @@
 import gleam/dict
 import gleam/dynamic
+import gleam/dynamic/decode
 import gleam/json
-import gleam/option.{Some}
+import gleam/option.{None, Some}
 import gleedoc
 import gleeunit
 import shoebox_vc as vc
@@ -27,6 +28,8 @@ fn run_unit_tests() {
   rejects_empty_context_list()
   accepts_base_type_after_custom_type()
   rejects_missing_base_type()
+  round_trips_credential_with_nested_claims()
+  encodes_credential_without_a_subject_id()
 }
 
 fn decodes_membership_credential() {
@@ -125,6 +128,52 @@ fn rejects_missing_base_type() {
   let credential = vc.Credential(..credential, types: ["MembershipCredential"])
 
   assert vc.validate(credential) == Error(vc.MissingVerifiableCredentialType)
+}
+
+fn round_trips_credential_with_nested_claims() {
+  let input =
+    "{
+    \"@context\": [
+      \"https://www.w3.org/ns/credentials/v2\",
+      \"https://example.org/contexts/membership/v1\"
+    ],
+    \"type\": [\"VerifiableCredential\", \"MembershipCredential\"],
+    \"issuer\": \"https://example.org/community\",
+    \"credentialSubject\": {
+      \"id\": \"did:example:alice\",
+      \"membership\": {\"active\": true, \"benefits\": [\"newsletter\", \"events\"]}
+    }
+  }"
+  let assert Ok(credential) = vc.decode_credential(input)
+  let assert Ok(encoded) = vc.to_json(credential)
+
+  assert vc.decode_credential(json.to_string(encoded)) == Ok(credential)
+}
+
+fn encodes_credential_without_a_subject_id() {
+  let credential =
+    vc.Credential(
+      contexts: [base_context, membership_context],
+      types: ["VerifiableCredential", "MembershipCredential"],
+      issuer: "https://example.org/community",
+      subject: vc.CredentialSubject(
+        id: None,
+        claims: dict.from_list([
+          #("membershipLevel", dynamic.string("supporting")),
+        ]),
+      ),
+    )
+  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(fields) =
+    json.parse(json.to_string(encoded), {
+      use fields <- decode.field(
+        "credentialSubject",
+        decode.dict(decode.string, decode.dynamic),
+      )
+      decode.success(fields)
+    })
+
+  assert fields == credential.subject.claims
 }
 
 fn membership_credential(contexts: List(String), issuer: json.Json) -> String {

@@ -30,6 +30,27 @@ fn run_unit_tests() {
   rejects_missing_base_type()
   round_trips_credential_with_nested_claims()
   encodes_credential_without_a_subject_id()
+  constructs_credential_with_v2_defaults()
+}
+
+fn constructs_credential_with_v2_defaults() {
+  let issuer = "https://example.org/community"
+  let subject =
+    vc.CredentialSubject(
+      id: Some("did:example:alice"),
+      claims: dict.from_list([#("name", dynamic.string("Alice"))]),
+    )
+
+  let credential = vc.new(issuer, subject)
+
+  assert credential
+    == vc.Credential(
+      contexts: [base_context],
+      types: ["VerifiableCredential"],
+      issuer: issuer,
+      subject: subject,
+    )
+  assert vc.validate(credential) == Ok(Nil)
 }
 
 fn decodes_membership_credential() {
@@ -38,7 +59,7 @@ fn decodes_membership_credential() {
       [base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   assert credential.contexts == [base_context, membership_context]
   assert credential.types == ["VerifiableCredential", "MembershipCredential"]
@@ -53,7 +74,7 @@ fn decodes_membership_credential() {
 fn rejects_non_string_issuer() {
   let assert Error(json.UnableToDecode([error])) =
     membership_credential([base_context, membership_context], json.int(42))
-    |> vc.decode_credential
+    |> vc.parse
 
   assert error.path == ["issuer"]
 }
@@ -65,7 +86,7 @@ fn decodes_context_urls_without_checking_the_base_context() {
       [context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   assert credential.contexts == [context, membership_context]
 }
@@ -76,7 +97,7 @@ fn accepts_base_context_first() {
       [base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   assert vc.validate(credential) == Ok(Nil)
 }
@@ -87,7 +108,7 @@ fn rejects_base_context_in_second_position() {
       [membership_context, base_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   assert vc.validate(credential) == Error(vc.InvalidBaseContext)
 }
@@ -95,7 +116,7 @@ fn rejects_base_context_in_second_position() {
 fn rejects_empty_context_list() {
   let assert Ok(credential) =
     membership_credential([], json.string("https://example.org/community"))
-    |> vc.decode_credential
+    |> vc.parse
 
   assert vc.validate(credential) == Error(vc.InvalidBaseContext)
 }
@@ -106,7 +127,7 @@ fn accepts_base_type_after_custom_type() {
       [base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   let credential =
     vc.Credential(..credential, types: [
@@ -123,7 +144,7 @@ fn rejects_missing_base_type() {
       [base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.decode_credential
+    |> vc.parse
 
   let credential = vc.Credential(..credential, types: ["MembershipCredential"])
 
@@ -144,10 +165,10 @@ fn round_trips_credential_with_nested_claims() {
       \"membership\": {\"active\": true, \"benefits\": [\"newsletter\", \"events\"]}
     }
   }"
-  let assert Ok(credential) = vc.decode_credential(input)
+  let assert Ok(credential) = vc.parse(input)
   let assert Ok(encoded) = vc.to_json(credential)
 
-  assert vc.decode_credential(json.to_string(encoded)) == Ok(credential)
+  assert vc.parse(json.to_string(encoded)) == Ok(credential)
 }
 
 fn encodes_credential_without_a_subject_id() {

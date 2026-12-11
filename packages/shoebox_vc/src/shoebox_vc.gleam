@@ -33,6 +33,35 @@ pub type ValidationError {
   MissingVerifiableCredentialType
 }
 
+/// Creates a credential with the VC 2.0 base context and the
+/// `VerifiableCredential` type, using the supplied issuer and subject.
+///
+/// ## Example
+///
+/// ```gleam
+/// import gleam/dict
+/// import gleam/dynamic
+/// import gleam/option.{Some}
+/// import shoebox_vc
+///
+/// let subject =
+///   shoebox_vc.CredentialSubject(
+///     id: Some("did:example:alice"),
+///     claims: dict.from_list([#("name", dynamic.string("Alice"))]),
+///   )
+/// let credential = shoebox_vc.new("https://example.org/community", subject)
+/// assert credential.types == ["VerifiableCredential"]
+/// assert shoebox_vc.validate(credential) == Ok(Nil)
+/// ```
+pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
+  Credential(
+    contexts: ["https://www.w3.org/ns/credentials/v2"],
+    types: ["VerifiableCredential"],
+    issuer: issuer,
+    subject: subject,
+  )
+}
+
 /// Decodes JSON with string arrays for `@context` and `type`,
 /// a string `issuer`, and one `credentialSubject` object.
 ///
@@ -53,14 +82,12 @@ pub type ValidationError {
 ///   \"issuer\": \"https://example.org/community\",
 ///   \"credentialSubject\": {\"id\": \"did:example:alice\", \"active\": true}
 /// }"
-/// let assert Ok(credential) = shoebox_vc.decode_credential(input)
+/// let assert Ok(credential) = shoebox_vc.parse(input)
 /// assert credential.issuer == "https://example.org/community"
 /// assert credential.subject.id == Some("did:example:alice")
 /// assert dict.get(credential.subject.claims, "active") == Ok(dynamic.bool(True))
 /// ```
-pub fn decode_credential(
-  input: String,
-) -> Result(Credential, json.DecodeError) {
+pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
   let decoder = {
     use contexts <- decode.field("@context", decode.list(decode.string))
     use types <- decode.field("type", decode.list(decode.string))
@@ -112,7 +139,7 @@ pub type EncodeError {
 ///     ),
 ///   )
 /// let assert Ok(encoded) = shoebox_vc.to_json(credential)
-/// assert shoebox_vc.decode_credential(json.to_string(encoded)) == Ok(credential)
+/// assert shoebox_vc.parse(json.to_string(encoded)) == Ok(credential)
 /// ```
 pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
   use subject <- result.try(subject_to_json(credential.subject))
@@ -179,7 +206,7 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 ///   \"issuer\": \"https://example.org/community\",
 ///   \"credentialSubject\": {\"id\": \"did:example:alice\"}
 /// }"
-/// let assert Ok(credential) = shoebox_vc.decode_credential(input)
+/// let assert Ok(credential) = shoebox_vc.parse(input)
 /// let result = shoebox_vc.validate(credential)
 /// assert result == Error(shoebox_vc.InvalidBaseContext)
 /// ```

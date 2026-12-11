@@ -12,7 +12,7 @@ packages = [
   { name = "gleam_stdlib", version = "1.3.1", build_tools = ["gleam"], requirements = [], otp_app = "gleam_stdlib", source = "hex", outer_checksum = "69D902D3C23D5559956C5C1A2FAFD5B33CFEC98BD0E9BDD9309A45F2BA9FBA7D" },
   { name = "shoebox_did", version = "0.3.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_regexp", "gleam_stdlib"], source = "local", path = "../packages/shoebox_did" },
   { name = "shoebox_did_key", version = "0.2.0", build_tools = ["gleam"], requirements = ["gleam_stdlib", "shoebox_did", "yabase"], source = "local", path = "../packages/shoebox_did_key" },
-  { name = "shoebox_vc", version = "0.0.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib"], source = "local", path = "../packages/shoebox_vc" },
+  { name = "shoebox_vc", version = "0.1.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib"], source = "local", path = "../packages/shoebox_vc" },
   { name = "yabase", version = "0.25.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "yabase", source = "hex", outer_checksum = "6DB902D23DFAED5A8540E3ABE9DAE8AC3FD27075E66DF6688188A4B78A106E08" },
 ]
 

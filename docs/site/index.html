@@ -31,17 +31,42 @@
 
         <section id="usage">
           <h2>Usage</h2>
-          <p>Add Shoebox to your Gleam project.</p>
-          <pre><code>gleam add shoebox</code></pre>
-          <p>Parse a decentralized identifier (DID) and read its method.</p>
-          <!-- Highlighted with Shiki's Gleam grammar and Shoebox colors. -->
-          <pre class="shiki gleam-code" tabindex="0"><code><span class="line"><span class="gleam-keyword">import</span><span> shoebox</span><span class="gleam-operator">/</span><span>did</span></span>
+          <p>Add Shoebox and its JOSE package to your Gleam project.</p>
+          <pre><code>gleam add shoebox shoebox_vc_jose</code></pre>
+          <p>On Erlang, issue a membership credential to a DID, sign it with the issuer’s key, and verify the resulting VC JWT.</p>
+          <pre class="shiki gleam-code" tabindex="0"><code><span class="line"><span class="gleam-keyword">import</span> gleam/dict</span>
+<span class="line"><span class="gleam-keyword">import</span> gleam/dynamic</span>
+<span class="line"><span class="gleam-keyword">import</span> gleam/option.{<span class="gleam-type">Some</span>}</span>
+<span class="line"><span class="gleam-keyword">import</span> gose</span>
+<span class="line"><span class="gleam-keyword">import</span> shoebox/did</span>
+<span class="line"><span class="gleam-keyword">import</span> shoebox/vc</span>
+<span class="line"><span class="gleam-keyword">import</span> shoebox_vc.{<span class="gleam-type">CredentialSubject</span>}</span>
+<span class="line"><span class="gleam-keyword">import</span> shoebox_vc_jose/jwt</span>
 <span class="line"></span>
-<span class="line"><span class="gleam-keyword">pub</span><span class="gleam-keyword"> fn</span><span class="gleam-function gleam-italic"> main</span><span>() {</span></span>
-<span class="line"><span class="gleam-keyword">  let</span><span class="gleam-keyword"> assert</span><span class="gleam-type gleam-italic"> Ok</span><span>(identifier) </span><span class="gleam-operator">=</span><span> did.</span><span class="gleam-function gleam-italic">parse</span><span>(</span><span class="gleam-string">"did:example:alice"</span><span>)</span></span>
+<span class="line"><span class="gleam-keyword">pub fn</span> <span class="gleam-function gleam-italic">main</span>() {</span>
+<span class="line">  <span class="gleam-keyword">let</span> issuer = <span class="gleam-string">"https://example.org/community"</span></span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(alice) = did.<span class="gleam-function">parse</span>(<span class="gleam-string">"did:example:alice"</span>)</span>
 <span class="line"></span>
-<span class="line"><span class="gleam-keyword">  assert</span><span> did.</span><span class="gleam-function gleam-italic">method</span><span>(identifier) </span><span class="gleam-operator">==</span><span class="gleam-string"> "example"</span></span>
-<span class="line"><span>}</span></span></code></pre>
+<span class="line">  <span class="gleam-keyword">let</span> subject =</span>
+<span class="line">    <span class="gleam-type">CredentialSubject</span>(</span>
+<span class="line">      id: <span class="gleam-type">Some</span>(did.<span class="gleam-function">to_string</span>(alice)),</span>
+<span class="line">      claims: dict.<span class="gleam-function">from_list</span>([</span>
+<span class="line">        #(</span>
+<span class="line">          <span class="gleam-string">"https://schema.org/memberOf"</span>,</span>
+<span class="line">          dynamic.<span class="gleam-function">string</span>(<span class="gleam-string">"Community Garden"</span>),</span>
+<span class="line">        ),</span>
+<span class="line">      ]),</span>
+<span class="line">    )</span>
+<span class="line">  <span class="gleam-keyword">let</span> credential = vc.<span class="gleam-function">new</span>(issuer, subject)</span>
+<span class="line"></span>
+<span class="line">  <span class="gleam-keyword">let</span> signing_key = <span class="gleam-keyword">todo as</span> <span class="gleam-string">"Load the issuer's P-256 private key"</span></span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(token) = jwt.<span class="gleam-function">sign</span>(credential, signing_key)</span>
+<span class="line"></span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(public_key) = gose.<span class="gleam-function">public_key</span>(signing_key)</span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(verified) = jwt.<span class="gleam-function">verify</span>(token, public_key, issuer)</span>
+<span class="line"></span>
+<span class="line">  <span class="gleam-keyword">assert</span> verified == credential</span>
+<span class="line">}</span></code></pre>
         </section>
 
         <section id="try-it">

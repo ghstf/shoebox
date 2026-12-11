@@ -23,11 +23,17 @@ pub type CredentialSubject {
   CredentialSubject(id: Option(String), claims: Dict(String, Dynamic))
 }
 
+/// An error from checking a credential against the supported VC rules.
+pub type ValidationError {
+  /// The context list is empty or starts with a value other than the VC 2.0 base context.
+  InvalidBaseContext
+}
+
 /// Decodes JSON with string arrays for `@context` and `type`,
 /// a string `issuer`, and one `credentialSubject` object.
 ///
-/// The decoder checks the shape of these fields. Callers are responsible for
-/// checking the values against VC rules, including the required base context.
+/// The decoder checks the shape of these fields. Use [validate](#validate)
+/// to check the base context after decoding.
 ///
 /// ## Example
 ///
@@ -71,4 +77,29 @@ fn credential_subject_decoder() -> decode.Decoder(CredentialSubject) {
   use claims <- decode.then(decode.dict(decode.string, decode.dynamic))
 
   decode.success(CredentialSubject(id, delete(claims, "id")))
+}
+
+/// Checks that the VC 2.0 base context is the first entry in the context list.
+/// Additional contexts may follow it.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shoebox_vc
+///
+/// let input = "{
+///   \"@context\": [\"https://example.org/contexts/membership/v1\"],
+///   \"type\": [\"VerifiableCredential\"],
+///   \"issuer\": \"https://example.org/community\",
+///   \"credentialSubject\": {\"id\": \"did:example:alice\"}
+/// }"
+/// let assert Ok(credential) = shoebox_vc.decode_credential(input)
+/// let result = shoebox_vc.validate(credential)
+/// assert result == Error(shoebox_vc.InvalidBaseContext)
+/// ```
+pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
+  case credential.contexts {
+    ["https://www.w3.org/ns/credentials/v2", ..] -> Ok(Nil)
+    _ -> Error(InvalidBaseContext)
+  }
 }

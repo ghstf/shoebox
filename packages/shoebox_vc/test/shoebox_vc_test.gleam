@@ -22,12 +22,15 @@ fn run_unit_tests() {
   decodes_membership_credential()
   rejects_non_string_issuer()
   decodes_context_urls_without_checking_the_base_context()
+  accepts_base_context_first()
+  rejects_base_context_in_second_position()
+  rejects_empty_context_list()
 }
 
 fn decodes_membership_credential() {
   let assert Ok(credential) =
     membership_credential(
-      base_context,
+      [base_context, membership_context],
       json.string("https://example.org/community"),
     )
     |> vc.decode_credential
@@ -44,7 +47,7 @@ fn decodes_membership_credential() {
 
 fn rejects_non_string_issuer() {
   let assert Error(json.UnableToDecode([error])) =
-    membership_credential(base_context, json.int(42))
+    membership_credential([base_context, membership_context], json.int(42))
     |> vc.decode_credential
 
   assert error.path == ["issuer"]
@@ -53,15 +56,48 @@ fn rejects_non_string_issuer() {
 fn decodes_context_urls_without_checking_the_base_context() {
   let context = "https://example.org/wrong"
   let assert Ok(credential) =
-    membership_credential(context, json.string("https://example.org/community"))
+    membership_credential(
+      [context, membership_context],
+      json.string("https://example.org/community"),
+    )
     |> vc.decode_credential
 
   assert credential.contexts == [context, membership_context]
 }
 
-fn membership_credential(context: String, issuer: json.Json) -> String {
+fn accepts_base_context_first() {
+  let assert Ok(credential) =
+    membership_credential(
+      [base_context, membership_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.decode_credential
+
+  assert vc.validate(credential) == Ok(Nil)
+}
+
+fn rejects_base_context_in_second_position() {
+  let assert Ok(credential) =
+    membership_credential(
+      [membership_context, base_context],
+      json.string("https://example.org/community"),
+    )
+    |> vc.decode_credential
+
+  assert vc.validate(credential) == Error(vc.InvalidBaseContext)
+}
+
+fn rejects_empty_context_list() {
+  let assert Ok(credential) =
+    membership_credential([], json.string("https://example.org/community"))
+    |> vc.decode_credential
+
+  assert vc.validate(credential) == Error(vc.InvalidBaseContext)
+}
+
+fn membership_credential(contexts: List(String), issuer: json.Json) -> String {
   json.object([
-    #("@context", json.array([context, membership_context], json.string)),
+    #("@context", json.array(contexts, json.string)),
     #(
       "type",
       json.array(["VerifiableCredential", "MembershipCredential"], json.string),

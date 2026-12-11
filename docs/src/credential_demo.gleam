@@ -2,7 +2,6 @@ import gleam/dict
 import gleam/dynamic
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import shoebox_vc as vc
@@ -12,10 +11,7 @@ pub fn generate(
   subject_id: String,
   membership: String,
 ) -> Result(String, String) {
-  let id = case string.trim(subject_id) {
-    "" -> None
-    id -> Some(id)
-  }
+  let id = subject_id |> string.trim |> string.to_option
   let subject =
     vc.CredentialSubject(
       id: id,

@@ -107,7 +107,6 @@
               <pre class="shiki gleam-code" tabindex="0" role="region" aria-labelledby="vc-code-label"><code><span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>dict</span></span>
 <span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>dynamic</span></span>
 <span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>json</span></span>
-<span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>option.{</span><span class="gleam-type gleam-italic">None</span><span>, </span><span class="gleam-type gleam-italic">Some</span><span>}</span></span>
 <span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>result</span></span>
 <span class="line"><span class="gleam-keyword">import</span><span> gleam</span><span class="gleam-operator">/</span><span>string</span></span>
 <span class="line"><span class="gleam-keyword">import</span><span> shoebox_vc </span><span class="gleam-keyword">as</span><span> vc</span></span>
@@ -117,10 +116,7 @@
 <span class="line"><span class="gleam-label gleam-italic">  subject_id: </span><span class="gleam-type gleam-italic">String</span><span>,</span></span>
 <span class="line"><span class="gleam-label gleam-italic">  membership: </span><span class="gleam-type gleam-italic">String</span><span>,</span></span>
 <span class="line"><span>) </span><span class="gleam-operator">-></span><span class="gleam-type gleam-italic"> Result</span><span>(</span><span class="gleam-type gleam-italic">String</span><span>, </span><span class="gleam-type gleam-italic">String</span><span>) {</span></span>
-<span class="line"><span class="gleam-keyword">  let</span><span> id </span><span class="gleam-operator">=</span><span class="gleam-keyword"> case</span><span> string.</span><span class="gleam-function gleam-italic">trim</span><span>(subject_id) {</span></span>
-<span class="line"><span class="gleam-string">    ""</span><span class="gleam-operator"> -></span><span class="gleam-type gleam-italic"> None</span></span>
-<span class="line"><span>    id </span><span class="gleam-operator">-></span><span class="gleam-type gleam-italic"> Some</span><span>(id)</span></span>
-<span class="line"><span>  }</span></span>
+<span class="line"><span class="gleam-keyword">  let</span><span> id </span><span class="gleam-operator">=</span><span> subject_id </span><span class="gleam-operator">|&gt;</span><span> string.</span><span class="gleam-function gleam-italic">trim</span><span> </span><span class="gleam-operator">|&gt;</span><span> string.</span><span class="gleam-function gleam-italic">to_option</span></span>
 <span class="line"><span class="gleam-keyword">  let</span><span> subject </span><span class="gleam-operator">=</span></span>
 <span class="line"><span>    vc.</span><span class="gleam-type gleam-italic">CredentialSubject</span><span>(</span></span>
 <span class="line"><span class="gleam-label gleam-italic">      id: </span><span>id,</span></span>

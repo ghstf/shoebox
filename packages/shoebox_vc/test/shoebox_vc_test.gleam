@@ -5,7 +5,7 @@ import gleam/json
 import gleam/option.{None, Some}
 import gleedoc
 import gleeunit
-import shoebox_vc as vc
+import shoebox_vc/vc_2 as vc
 
 const base_context = "https://www.w3.org/ns/credentials/v2"
 

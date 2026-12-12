@@ -58,16 +58,16 @@ pub type ValidationError {
 /// import gleam/dict
 /// import gleam/dynamic
 /// import gleam/option.{Some}
-/// import shoebox_vc
+/// import shoebox_vc/vc_2
 ///
 /// let subject =
-///   shoebox_vc.CredentialSubject(
+///   vc_2.CredentialSubject(
 ///     id: Some("did:example:alice"),
 ///     claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///   )
-/// let credential = shoebox_vc.new("https://example.org/community", subject)
+/// let credential = vc_2.new("https://example.org/community", subject)
 /// assert credential.types == ["VerifiableCredential"]
-/// assert shoebox_vc.validate(credential) == Ok(Nil)
+/// assert vc_2.validate(credential) == Ok(Nil)
 /// ```
 pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
   Credential(
@@ -95,7 +95,7 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
 /// import gleam/dict
 /// import gleam/dynamic
 /// import gleam/option.{Some}
-/// import shoebox_vc
+/// import shoebox_vc/vc_2
 ///
 /// let input = "{
 ///   \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
@@ -103,7 +103,7 @@ pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
 ///   \"issuer\": \"https://example.org/community\",
 ///   \"credentialSubject\": {\"id\": \"did:example:alice\", \"active\": true}
 /// }"
-/// let assert Ok(credential) = shoebox_vc.parse(input)
+/// let assert Ok(credential) = vc_2.parse(input)
 /// assert credential.issuer == "https://example.org/community"
 /// assert credential.subject.id == Some("did:example:alice")
 /// assert dict.get(credential.subject.claims, "active") == Ok(dynamic.bool(True))
@@ -171,18 +171,18 @@ pub type EncodeError {
 /// import gleam/dynamic
 /// import gleam/json
 /// import gleam/option.{None}
-/// import shoebox_vc
+/// import shoebox_vc/vc_2
 ///
 /// let credential =
-///   shoebox_vc.new(
+///   vc_2.new(
 ///     "https://example.org/community",
-///     shoebox_vc.CredentialSubject(
+///     vc_2.CredentialSubject(
 ///       id: None,
 ///       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///     ),
 ///   )
-/// let assert Ok(encoded) = shoebox_vc.to_json(credential)
-/// assert shoebox_vc.parse(json.to_string(encoded)) == Ok(credential)
+/// let assert Ok(encoded) = vc_2.to_json(credential)
+/// assert vc_2.parse(json.to_string(encoded)) == Ok(credential)
 /// ```
 pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
   use subject <- result.try(subject_to_json(credential.subject))
@@ -270,7 +270,7 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 /// ## Example
 ///
 /// ```gleam
-/// import shoebox_vc
+/// import shoebox_vc/vc_2
 ///
 /// let input = "{
 ///   \"@context\": [\"https://example.org/contexts/membership/v1\"],
@@ -278,9 +278,9 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 ///   \"issuer\": \"https://example.org/community\",
 ///   \"credentialSubject\": {\"id\": \"did:example:alice\"}
 /// }"
-/// let assert Ok(credential) = shoebox_vc.parse(input)
-/// let result = shoebox_vc.validate(credential)
-/// assert result == Error(shoebox_vc.InvalidBaseContext)
+/// let assert Ok(credential) = vc_2.parse(input)
+/// let result = vc_2.validate(credential)
+/// assert result == Error(vc_2.InvalidBaseContext)
 /// ```
 ///
 /// A subject ID by itself is insufficient:
@@ -288,15 +288,15 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 /// ```gleam
 /// import gleam/dict
 /// import gleam/option.{Some}
-/// import shoebox_vc
+/// import shoebox_vc/vc_2
 ///
 /// let subject =
-///   shoebox_vc.CredentialSubject(
+///   vc_2.CredentialSubject(
 ///     id: Some("did:example:alice"),
 ///     claims: dict.new(),
 ///   )
-/// let credential = shoebox_vc.new("https://example.org/community", subject)
-/// assert shoebox_vc.validate(credential) == Error(shoebox_vc.MissingSubjectClaims)
+/// let credential = vc_2.new("https://example.org/community", subject)
+/// assert vc_2.validate(credential) == Error(vc_2.MissingSubjectClaims)
 /// ```
 pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
   use Nil <- result.try(case credential.contexts {

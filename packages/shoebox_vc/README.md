@@ -27,7 +27,7 @@ import gleam/dict
 import gleam/dynamic
 import gleam/json
 import gleam/option.{Some}
-import shoebox_vc as vc
+import shoebox_vc/vc_2 as vc
 
 pub fn main() {
   let subject =

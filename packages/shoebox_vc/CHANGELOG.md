@@ -1,3 +1,16 @@
+## [shoebox_vc-v0.2.0] - 2026-12-12
+
+### Features
+
+- Add VCDM 1.1 support
+
+### Documentation
+
+- Simplify package installation commands
+
+### Refactor
+
+- [**breaking**] Rename the VCDM 2.0 module to vc_2
 ## [shoebox_vc-v0.1.0] - 2026-12-11
 
 ### Features
@@ -16,3 +29,7 @@
 ### Documentation
 
 - Add installation and usage examples
+
+### Miscellaneous Tasks
+
+- Prepare shoebox_vc v0.1.0

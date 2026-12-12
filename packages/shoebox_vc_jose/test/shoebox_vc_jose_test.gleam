@@ -9,7 +9,10 @@ import gleeunit
 import gose
 import gose/jose/jwk
 import gose/jose/jws
-import shoebox_vc as vc
+import shoebox_vc/subject.{CredentialSubject}
+import shoebox_vc/vc_1
+import shoebox_vc/vc_2 as vc
+import shoebox_vc_jose/jwt_1
 import shoebox_vc_jose/jwt_2
 
 // Synthetic P-256 private key for tests.
@@ -28,10 +31,43 @@ const es256 = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
 
 pub fn main() {
   gleedoc.default()
-  |> gleedoc.run_with(gleeunit.main)
+  |> gleedoc.run_with(fn() {
+    run_unit_tests()
+    gleeunit.main()
+  })
 }
 
-pub fn signs_a_compact_vc_jwt_test() {
+fn run_unit_tests() {
+  rejects_dates_outside_the_supported_utc_years()
+  signs_a_compact_vc_jwt()
+  verifies_a_compact_vc_jwt()
+  rejects_a_different_issuer()
+  rejects_a_tampered_payload()
+  rejects_the_wrong_key()
+  accepts_an_absent_typ_header()
+  rejects_a_different_typ_header()
+  rejects_reserved_claim_names()
+  rejects_an_invalid_credential()
+}
+
+fn rejects_dates_outside_the_supported_utc_years() {
+  let assert Ok(key) = jwk.from_json(signing_jwk)
+  let subject = example_credential().subject
+  let credential = vc_1.new(issuer, subject, "2026-01-01T00:00:00Z")
+  let invalid_issuance =
+    vc_1.Credential(..credential, issuance_date: "0000-01-01T00:00:00+01:00")
+  let invalid_expiration =
+    vc_1.Credential(
+      ..credential,
+      expiration_date: Some("9999-12-31T23:30:00-01:00"),
+    )
+
+  assert jwt_1.sign(invalid_issuance, key) == Error(jwt_1.InvalidIssuanceDate)
+  assert jwt_1.sign(invalid_expiration, key)
+    == Error(jwt_1.InvalidExpirationDate)
+}
+
+fn signs_a_compact_vc_jwt() {
   let credential = example_credential()
   let assert Ok(signing_key) = jwk.from_json(signing_jwk)
   let assert Ok(public_key) = gose.public_key(signing_key)
@@ -46,20 +82,22 @@ pub fn signs_a_compact_vc_jwt_test() {
   assert vc.parse(payload) == Ok(credential)
 }
 
-pub fn verifies_a_compact_vc_jwt_test() {
+fn verifies_a_compact_vc_jwt() {
   let #(credential, token, public_key) = signed_credential()
 
   assert jwt_2.verify(token, public_key, issuer) == Ok(credential)
 }
 
-pub fn rejects_a_different_issuer_test() {
+fn rejects_a_different_issuer() {
   let #(_, token, public_key) = signed_credential()
 
   let assert Error(jwt_2.IssuerMismatch) =
     jwt_2.verify(token, public_key, "https://example.org/other")
+
+  Nil
 }
 
-pub fn rejects_a_tampered_payload_test() {
+fn rejects_a_tampered_payload() {
   let #(credential, token, public_key) = signed_credential()
   let assert Ok(key) = jwk.from_json(signing_jwk)
 
@@ -72,9 +110,11 @@ pub fn rejects_a_tampered_payload_test() {
 
   let assert Error(jwt_2.VerificationFailed(_)) =
     jwt_2.verify(tampered, public_key, altered.issuer)
+
+  Nil
 }
 
-pub fn rejects_the_wrong_key_test() {
+fn rejects_the_wrong_key() {
   let #(_, token, _) = signed_credential()
   let assert Ok(wrong_key) =
     jwk.from_json(
@@ -88,16 +128,18 @@ pub fn rejects_the_wrong_key_test() {
 
   let assert Error(jwt_2.VerificationFailed(_)) =
     jwt_2.verify(token, wrong_key, issuer)
+
+  Nil
 }
 
-pub fn accepts_an_absent_typ_header_test() {
+fn accepts_an_absent_typ_header() {
   let credential = example_credential()
   let #(token, public_key) = sign_with_header(credential, jws.new(es256))
 
   assert jwt_2.verify(token, public_key, issuer) == Ok(credential)
 }
 
-pub fn rejects_a_different_typ_header_test() {
+fn rejects_a_different_typ_header() {
   let #(token, public_key) =
     sign_with_header(
       example_credential(),
@@ -108,7 +150,7 @@ pub fn rejects_a_different_typ_header_test() {
     == Error(jwt_2.UnexpectedType("vp+jwt"))
 }
 
-pub fn rejects_reserved_claim_names_test() {
+fn rejects_reserved_claim_names() {
   let credential = example_credential()
   let credential =
     vc.Credential(
@@ -121,17 +163,19 @@ pub fn rejects_reserved_claim_names_test() {
     == Error(jwt_2.ReservedClaim("vc"))
 }
 
-pub fn rejects_an_invalid_credential_test() {
+fn rejects_an_invalid_credential() {
   let credential = vc.Credential(..example_credential(), types: [])
   let #(token, public_key) = sign_with_header(credential, jws.new(es256))
 
   let assert Error(jwt_2.InvalidCredential(vc.MissingVerifiableCredentialType)) =
     jwt_2.verify(token, public_key, issuer)
+
+  Nil
 }
 
 fn example_credential() {
   let subject =
-    vc.CredentialSubject(
+    CredentialSubject(
       id: Some("did:example:alice"),
       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
     )

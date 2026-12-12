@@ -7,7 +7,7 @@ import gleam/result
 import gleam/string
 import gose
 import gose/jose/jws
-import shoebox_vc as vc
+import shoebox_vc/vc_2 as vc
 
 /// An error while encoding a credential or producing a compact JWS.
 pub type SignError {
@@ -20,7 +20,7 @@ pub type SignError {
 /// Signs a credential as a compact ES256 VC JWT using a P-256 private key.
 ///
 /// The credential JSON is the JWS payload, and the protected `typ` header
-/// is `vc+jwt`. Call `shoebox_vc.validate` first if you want to check the
+/// is `vc+jwt`. Call `vc_2.validate` first if you want to check the
 /// credential's structure before signing.
 ///
 /// ## Example
@@ -30,7 +30,8 @@ pub type SignError {
 /// import gleam/dynamic
 /// import gleam/option.{Some}
 /// import gose/jose/jwk
-/// import shoebox_vc
+/// import shoebox_vc/subject.{CredentialSubject}
+/// import shoebox_vc/vc_2
 /// import shoebox_vc_jose/jwt_2
 ///
 /// // Synthetic key for this example. Use your issuer's private key in practice.
@@ -43,12 +44,12 @@ pub type SignError {
 ///     \"d\": \"6R7Z7SEf_cX21RaOWWucKgsALe5J1HkTAsIqfLepR0w\"
 ///   }")
 /// let subject =
-///   shoebox_vc.CredentialSubject(
+///   CredentialSubject(
 ///     id: Some("did:example:alice"),
 ///     claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///   )
-/// let credential = shoebox_vc.new("https://example.org/issuer", subject)
-/// assert shoebox_vc.validate(credential) == Ok(Nil)
+/// let credential = vc_2.new("https://example.org/issuer", subject)
+/// assert vc_2.validate(credential) == Ok(Nil)
 /// let assert Ok(_token) = jwt_2.sign(credential, key)
 /// ```
 pub fn sign(
@@ -62,10 +63,10 @@ pub fn sign(
   )
 
   let payload = encoded |> json.to_string |> bit_array.from_string
-  let algo = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
+  let es256 = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
 
   use signed <- result.try(
-    jws.new(algo)
+    jws.new(es256)
     |> jws.with_typ("vc+jwt")
     |> jws.sign(key, payload)
     |> result.map_error(JwsFailed),
@@ -116,9 +117,9 @@ pub fn verify(
     },
   )
 
-  let algorithm = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
+  let es256 = gose.DigitalSignature(gose.Ecdsa(gose.EcdsaP256))
   use verifier <- result.try(
-    jws.verifier(algorithm, keys: [key])
+    jws.verifier(es256, keys: [key])
     |> result.map_error(VerificationFailed),
   )
   use Nil <- result.try(

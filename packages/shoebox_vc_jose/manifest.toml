@@ -20,7 +20,7 @@ packages = [
   { name = "gose", version = "2.2.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib", "gleam_time", "kryptos", "splitter"], otp_app = "gose", source = "hex", outer_checksum = "D46667C0A6634A38F0C5D90B5F6BA9D68107F90EA0950EEBC95C2ADC41DDA118" },
   { name = "kryptos", version = "1.6.0", build_tools = ["gleam"], requirements = ["bigi", "gleam_stdlib", "gleam_time"], otp_app = "kryptos", source = "hex", outer_checksum = "5288D42D5413497C60EEF0D9E268ED77E2619B294DACC3BC7D71FB26E94626D8" },
   { name = "shellout", version = "1.8.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "shellout", source = "hex", outer_checksum = "C416356D45151F298108C9DB9CD1EDE0313F620B5EDBB5766CD7237659D87841" },
-  { name = "shoebox_vc", version = "0.1.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib"], otp_app = "shoebox_vc", source = "hex", outer_checksum = "423B54F1043B4ECF4F87F0BC397F51C79930108990BF97B3D1A1F50F33F35395" },
+  { name = "shoebox_vc", version = "0.2.0", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib"], otp_app = "shoebox_vc", source = "hex", outer_checksum = "FEEFEEC5C56476ED37E3A830AE5066D1FA72DEB0B0FD3DCEC2BECC77FCDAE8B9" },
   { name = "simplifile", version = "2.7.0", build_tools = ["gleam"], requirements = ["filepath", "gleam_stdlib"], otp_app = "simplifile", source = "hex", outer_checksum = "A2727627B063E87351934C7F7F008F2D1FDB16F6DE0B8C79F9E46459CFC9C164" },
   { name = "snag", version = "1.2.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "snag", source = "hex", outer_checksum = "274F41D6C3ECF99F7686FDCE54183333E41D2C1CA5A3A673F9A8B2C7A4401077" },
   { name = "splitter", version = "1.3.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "splitter", source = "hex", outer_checksum = "8F1485306E0D59168A39E12ED8844F9F616EC59C3C63AFCFDAE04DBD68690CBC" },
@@ -28,8 +28,9 @@ packages = [
 
 [requirements]
 gleam_json = { version = ">= 3.1.0 and < 4.0.0" }
+gleam_time = { version = ">= 1.12.0 and < 2.0.0" }
 gleam_stdlib = { version = ">= 1.3.1 and < 2.0.0" }
 gleedoc = { version = ">= 1.2.0 and < 2.0.0" }
 gleeunit = { version = ">= 1.11.0 and < 2.0.0" }
 gose = { version = ">= 2.2.0 and < 3.0.0" }
-shoebox_vc = { version = ">= 0.1.0 and < 1.0.0" }
+shoebox_vc = { version = ">= 0.2.0 and < 0.3.0" }

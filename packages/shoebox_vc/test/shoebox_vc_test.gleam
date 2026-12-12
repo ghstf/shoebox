@@ -5,21 +5,69 @@ import gleam/json
 import gleam/option.{None, Some}
 import gleedoc
 import gleeunit
-import shoebox_vc/vc_2 as vc
+import shoebox_vc/subject.{CredentialSubject}
+import shoebox_vc/vc_1
+import shoebox_vc/vc_2
 
-const base_context = "https://www.w3.org/ns/credentials/v2"
+const v2_base_context = "https://www.w3.org/ns/credentials/v2"
 
 const membership_context = "https://example.org/contexts/membership/v1"
 
 pub fn main() {
   gleedoc.default()
   |> gleedoc.run_with(fn() {
-    run_unit_tests()
+    run_vc_1_tests()
+    run_vc_2_tests()
     gleeunit.main()
   })
 }
 
-fn run_unit_tests() {
+fn run_vc_1_tests() {
+  round_trips_issuance_and_expiration_dates()
+  requires_issuance_date()
+  rejects_v2_base_context()
+}
+
+fn round_trips_issuance_and_expiration_dates() {
+  let input =
+    "{\"@context\":[\"https://www.w3.org/2018/credentials/v1\"],\"type\":[\"VerifiableCredential\"],\"issuer\":\"https://example.org/issuer\",\"credentialSubject\":{\"name\":\"Alice\"},\"issuanceDate\":\"2026-01-01T00:00:00Z\",\"expirationDate\":\"2027-01-01T00:00:00Z\",\"custom\":true}"
+  let assert Ok(credential) = vc_1.parse(input)
+
+  assert credential.issuance_date == "2026-01-01T00:00:00Z"
+  assert credential.expiration_date == Some("2027-01-01T00:00:00Z")
+  assert vc_1.validate(credential) == Ok(Nil)
+
+  let assert Ok(encoded) = vc_1.to_json(credential)
+  assert vc_1.parse(json.to_string(encoded)) == Ok(credential)
+
+  let fresh =
+    vc_1.new(credential.issuer, credential.subject, credential.issuance_date)
+
+  assert fresh.expiration_date == None
+}
+
+fn requires_issuance_date() {
+  let assert Error(json.UnableToDecode([error])) =
+    vc_1.parse(
+      "{\"@context\":[\"https://www.w3.org/2018/credentials/v1\"],\"type\":[\"VerifiableCredential\"],\"issuer\":\"https://example.org/issuer\",\"credentialSubject\":{\"name\":\"Alice\"}}",
+    )
+
+  assert error.path == ["issuanceDate"]
+}
+
+fn rejects_v2_base_context() {
+  let assert Ok(credential) =
+    vc_1.parse(
+      "{\"@context\":[\"https://www.w3.org/ns/credentials/v2\"],\"type\":[\"VerifiableCredential\"],\"issuer\":\"https://example.org/issuer\",\"credentialSubject\":{\"name\":\"Alice\"},\"issuanceDate\":\"2026-01-01T00:00:00Z\"}",
+    )
+
+  assert vc_1.validate(credential) == Error(vc_1.InvalidBaseContext)
+  let assert CredentialSubject(id: None, ..) = credential.subject
+
+  Nil
+}
+
+fn run_vc_2_tests() {
   decodes_membership_credential()
   rejects_non_string_issuer()
   decodes_context_urls_without_checking_the_base_context()
@@ -30,7 +78,7 @@ fn run_unit_tests() {
   rejects_missing_base_type()
   round_trips_credential_with_nested_claims()
   encodes_credential_without_a_subject_id()
-  constructs_credential_with_v2_defaults()
+  constructs_credential_with_defaults()
   round_trips_credential_id_and_subject_id()
   omits_absent_credential_id()
   round_trips_credential_validity_period()
@@ -44,20 +92,20 @@ fn run_unit_tests() {
   ignores_id_in_subject_claims()
 }
 
-fn constructs_credential_with_v2_defaults() {
+fn constructs_credential_with_defaults() {
   let issuer = "https://example.org/community"
   let subject =
-    vc.CredentialSubject(
+    CredentialSubject(
       id: Some("did:example:alice"),
       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
     )
 
-  let credential = vc.new(issuer, subject)
+  let credential = vc_2.new(issuer, subject)
 
   assert credential
-    == vc.Credential(
+    == vc_2.Credential(
       id: None,
-      contexts: [base_context],
+      contexts: [v2_base_context],
       types: ["VerifiableCredential"],
       issuer: issuer,
       subject: subject,
@@ -65,7 +113,7 @@ fn constructs_credential_with_v2_defaults() {
       valid_until: None,
       extensions: dict.new(),
     )
-  assert vc.validate(credential) == Ok(Nil)
+  assert vc_2.validate(credential) == Ok(Nil)
 }
 
 fn round_trips_credential_id_and_subject_id() {
@@ -77,24 +125,24 @@ fn round_trips_credential_id_and_subject_id() {
     \"issuer\": \"https://example.org/community\",
     \"credentialSubject\": {\"id\": \"did:example:alice\"}
   }"
-  let assert Ok(credential) = vc.parse(input)
+  let assert Ok(credential) = vc_2.parse(input)
   assert credential.id == Some("https://example.org/credentials/123")
   assert credential.subject.id == Some("did:example:alice")
 
-  let assert Ok(encoded) = vc.to_json(credential)
-  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
+  assert vc_2.parse(json.to_string(encoded)) == Ok(credential)
 }
 
 fn omits_absent_credential_id() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
   assert credential.id == None
 
-  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
   let assert Ok(fields) =
     json.parse(
       json.to_string(encoded),
@@ -113,25 +161,25 @@ fn round_trips_credential_validity_period() {
     \"validFrom\": \"2026-01-01T00:00:00Z\",
     \"validUntil\": \"2027-01-01T00:00:00Z\"
   }"
-  let assert Ok(credential) = vc.parse(input)
+  let assert Ok(credential) = vc_2.parse(input)
   assert credential.valid_from == Some("2026-01-01T00:00:00Z")
   assert credential.valid_until == Some("2027-01-01T00:00:00Z")
 
-  let assert Ok(encoded) = vc.to_json(credential)
-  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
+  assert vc_2.parse(json.to_string(encoded)) == Ok(credential)
 }
 
 fn omits_absent_validity_bounds() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
   assert credential.valid_from == None
   assert credential.valid_until == None
 
-  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
   let assert Ok(fields) =
     json.parse(
       json.to_string(encoded),
@@ -144,12 +192,12 @@ fn omits_absent_validity_bounds() {
 fn decodes_membership_credential() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  assert credential.contexts == [base_context, membership_context]
+  assert credential.contexts == [v2_base_context, membership_context]
   assert credential.types == ["VerifiableCredential", "MembershipCredential"]
   assert credential.issuer == "https://example.org/community"
   assert credential.subject.id == Some("did:example:alice")
@@ -161,8 +209,8 @@ fn decodes_membership_credential() {
 
 fn rejects_non_string_issuer() {
   let assert Error(json.UnableToDecode([error])) =
-    membership_credential([base_context, membership_context], json.int(42))
-    |> vc.parse
+    membership_credential([v2_base_context, membership_context], json.int(42))
+    |> vc_2.parse
 
   assert error.path == ["issuer"]
 }
@@ -174,7 +222,7 @@ fn decodes_context_urls_without_checking_the_base_context() {
       [context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
   assert credential.contexts == [context, membership_context]
 }
@@ -182,114 +230,116 @@ fn decodes_context_urls_without_checking_the_base_context() {
 fn accepts_base_context_first() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  assert vc.validate(credential) == Ok(Nil)
+  assert vc_2.validate(credential) == Ok(Nil)
 }
 
 fn rejects_base_context_in_second_position() {
   let assert Ok(credential) =
     membership_credential(
-      [membership_context, base_context],
+      [membership_context, v2_base_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  assert vc.validate(credential) == Error(vc.InvalidBaseContext)
+  assert vc_2.validate(credential) == Error(vc_2.InvalidBaseContext)
 }
 
 fn rejects_empty_context_list() {
   let assert Ok(credential) =
     membership_credential([], json.string("https://example.org/community"))
-    |> vc.parse
+    |> vc_2.parse
 
-  assert vc.validate(credential) == Error(vc.InvalidBaseContext)
+  assert vc_2.validate(credential) == Error(vc_2.InvalidBaseContext)
 }
 
 fn accepts_base_type_after_custom_type() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
   let credential =
-    vc.Credential(..credential, types: [
+    vc_2.Credential(..credential, types: [
       "MembershipCredential",
       "VerifiableCredential",
     ])
 
-  assert vc.validate(credential) == Ok(Nil)
+  assert vc_2.validate(credential) == Ok(Nil)
 }
 
 fn rejects_missing_base_type() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("https://example.org/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  let credential = vc.Credential(..credential, types: ["MembershipCredential"])
+  let credential =
+    vc_2.Credential(..credential, types: ["MembershipCredential"])
 
-  assert vc.validate(credential) == Error(vc.MissingVerifiableCredentialType)
+  assert vc_2.validate(credential)
+    == Error(vc_2.MissingVerifiableCredentialType)
 }
 
 fn accepts_did_issuer() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("did:example:community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  assert vc.validate(credential) == Ok(Nil)
+  assert vc_2.validate(credential) == Ok(Nil)
 }
 
 fn rejects_relative_issuer() {
   let assert Ok(credential) =
     membership_credential(
-      [base_context, membership_context],
+      [v2_base_context, membership_context],
       json.string("/issuers/community"),
     )
-    |> vc.parse
+    |> vc_2.parse
 
-  assert vc.validate(credential) == Error(vc.InvalidIssuer)
+  assert vc_2.validate(credential) == Error(vc_2.InvalidIssuer)
 }
 
 fn accepts_claims_without_a_subject_id() {
   let subject =
-    vc.CredentialSubject(
+    CredentialSubject(
       id: None,
       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
     )
-  let credential = vc.new("https://example.org/community", subject)
+  let credential = vc_2.new("https://example.org/community", subject)
 
-  assert vc.validate(credential) == Ok(Nil)
+  assert vc_2.validate(credential) == Ok(Nil)
 }
 
 fn rejects_subject_with_only_an_id() {
   let subject =
-    vc.CredentialSubject(id: Some("did:example:alice"), claims: dict.new())
-  let credential = vc.new("https://example.org/community", subject)
+    CredentialSubject(id: Some("did:example:alice"), claims: dict.new())
+  let credential = vc_2.new("https://example.org/community", subject)
 
-  let assert Error(_) = vc.validate(credential)
+  let assert Error(_) = vc_2.validate(credential)
   Nil
 }
 
 fn ignores_id_in_subject_claims() {
   let subject =
-    vc.CredentialSubject(
+    CredentialSubject(
       id: None,
       claims: dict.from_list([#("id", dynamic.string("did:example:alice"))]),
     )
-  let credential = vc.new("https://example.org/community", subject)
+  let credential = vc_2.new("https://example.org/community", subject)
 
-  assert vc.validate(credential) == Error(vc.MissingSubjectClaims)
+  assert vc_2.validate(credential) == Error(vc_2.MissingSubjectClaims)
 }
 
 fn round_trips_credential_with_nested_claims() {
@@ -306,10 +356,10 @@ fn round_trips_credential_with_nested_claims() {
       \"membership\": {\"active\": true, \"benefits\": [\"newsletter\", \"events\"]}
     }
   }"
-  let assert Ok(credential) = vc.parse(input)
-  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(credential) = vc_2.parse(input)
+  let assert Ok(encoded) = vc_2.to_json(credential)
 
-  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+  assert vc_2.parse(json.to_string(encoded)) == Ok(credential)
 }
 
 fn round_trips_custom_credential_fields() {
@@ -324,21 +374,21 @@ fn round_trips_custom_credential_fields() {
     \"credentialSubject\": {\"id\": \"did:example:alice\"},
     \"membershipProgram\": {\"name\": \"Community membership\"}
   }"
-  let assert Ok(credential) = vc.parse(input)
+  let assert Ok(credential) = vc_2.parse(input)
   assert dict.keys(credential.extensions) == ["membershipProgram"]
 
-  let assert Ok(encoded) = vc.to_json(credential)
-  assert vc.parse(json.to_string(encoded)) == Ok(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
+  assert vc_2.parse(json.to_string(encoded)) == Ok(credential)
 }
 
 fn encodes_standard_fields_from_the_credential() {
   let credential =
-    vc.new(
+    vc_2.new(
       "https://example.org/community",
-      vc.CredentialSubject(id: Some("did:example:alice"), claims: dict.new()),
+      CredentialSubject(id: Some("did:example:alice"), claims: dict.new()),
     )
   let credential =
-    vc.Credential(
+    vc_2.Credential(
       ..credential,
       extensions: dict.from_list([
         #("issuer", dynamic.string("https://example.org/other")),
@@ -346,8 +396,8 @@ fn encodes_standard_fields_from_the_credential() {
       ]),
     )
 
-  let assert Ok(encoded) = vc.to_json(credential)
-  let assert Ok(decoded) = vc.parse(json.to_string(encoded))
+  let assert Ok(encoded) = vc_2.to_json(credential)
+  let assert Ok(decoded) = vc_2.parse(json.to_string(encoded))
   assert decoded.issuer == credential.issuer
   assert decoded.id == None
   assert decoded.extensions == dict.new()
@@ -355,12 +405,12 @@ fn encodes_standard_fields_from_the_credential() {
 
 fn encodes_credential_without_a_subject_id() {
   let credential =
-    vc.Credential(
+    vc_2.Credential(
       id: None,
-      contexts: [base_context, membership_context],
+      contexts: [v2_base_context, membership_context],
       types: ["VerifiableCredential", "MembershipCredential"],
       issuer: "https://example.org/community",
-      subject: vc.CredentialSubject(
+      subject: CredentialSubject(
         id: None,
         claims: dict.from_list([
           #("membershipLevel", dynamic.string("supporting")),
@@ -370,7 +420,7 @@ fn encodes_credential_without_a_subject_id() {
       valid_until: None,
       extensions: dict.new(),
     )
-  let assert Ok(encoded) = vc.to_json(credential)
+  let assert Ok(encoded) = vc_2.to_json(credential)
   let assert Ok(fields) =
     json.parse(json.to_string(encoded), {
       use fields <- decode.field(

@@ -8,6 +8,8 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/uri
+import shoebox_vc/internal/json_fields.{encode_fields}
+import shoebox_vc/subject.{type CredentialSubject, CredentialSubject}
 
 const credential_keys = [
   "id", "@context", "type", "issuer", "credentialSubject", "validFrom",
@@ -28,13 +30,6 @@ pub type Credential {
     valid_until: Option(String),
     extensions: Dict(String, Dynamic),
   )
-}
-
-/// The subject's optional identifier and its claims.
-/// Claims are the properties of the subject object other than `id`.
-/// A subject needs at least one claim to pass [validate](#validate).
-pub type CredentialSubject {
-  CredentialSubject(id: Option(String), claims: Dict(String, Dynamic))
 }
 
 /// An error from checking a credential against the supported VC rules.
@@ -58,10 +53,11 @@ pub type ValidationError {
 /// import gleam/dict
 /// import gleam/dynamic
 /// import gleam/option.{Some}
+/// import shoebox_vc/subject.{type CredentialSubject, CredentialSubject}
 /// import shoebox_vc/vc_2
 ///
-/// let subject =
-///   vc_2.CredentialSubject(
+/// let subject: CredentialSubject =
+///   CredentialSubject(
 ///     id: Some("did:example:alice"),
 ///     claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///   )
@@ -171,12 +167,13 @@ pub type EncodeError {
 /// import gleam/dynamic
 /// import gleam/json
 /// import gleam/option.{None}
+/// import shoebox_vc/subject.{type CredentialSubject, CredentialSubject}
 /// import shoebox_vc/vc_2
 ///
 /// let credential =
 ///   vc_2.new(
 ///     "https://example.org/community",
-///     vc_2.CredentialSubject(
+///     CredentialSubject(
 ///       id: None,
 ///       claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///     ),
@@ -232,35 +229,6 @@ fn subject_to_json(
   Ok(json.object(fields))
 }
 
-fn encode_fields(
-  fields: Dict(String, Dynamic),
-  invalid_value: fn(String) -> EncodeError,
-) -> Result(List(#(String, json.Json)), EncodeError) {
-  fields
-  |> dict.to_list
-  |> list.try_map(fn(entry) {
-    let #(property, value) = entry
-    decode.run(value, json_value_decoder())
-    |> result.map(fn(value) { #(property, value) })
-    |> result.replace_error(invalid_value(property))
-  })
-}
-
-fn json_value_decoder() -> decode.Decoder(json.Json) {
-  use <- decode.recursive
-  decode.one_of(decode.map(decode.string, json.string), or: [
-    decode.map(decode.bool, json.bool),
-    decode.map(decode.int, json.int),
-    decode.map(decode.float, json.float),
-    decode.map(decode.list(json_value_decoder()), json.preprocessed_array),
-    decode.map(decode.dict(decode.string, json_value_decoder()), fn(fields) {
-      json.object(dict.to_list(fields))
-    }),
-  ])
-  |> decode.optional
-  |> decode.map(option.unwrap(_, json.null()))
-}
-
 /// Checks that the VC 2.0 base context comes first in the context list and
 /// that `VerifiableCredential` appears anywhere in the type list.
 /// The issuer string must parse as a URI with a scheme. The check applies to
@@ -268,35 +236,17 @@ fn json_value_decoder() -> decode.Decoder(json.Json) {
 /// The subject must have at least one claim. Its identifier is optional.
 ///
 /// ## Example
-///
 /// ```gleam
 /// import shoebox_vc/vc_2
 ///
 /// let input = "{
-///   \"@context\": [\"https://example.org/contexts/membership/v1\"],
+///   \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
 ///   \"type\": [\"VerifiableCredential\"],
 ///   \"issuer\": \"https://example.org/community\",
-///   \"credentialSubject\": {\"id\": \"did:example:alice\"}
+///   \"credentialSubject\": {\"name\": \"Alice\"}
 /// }"
 /// let assert Ok(credential) = vc_2.parse(input)
-/// let result = vc_2.validate(credential)
-/// assert result == Error(vc_2.InvalidBaseContext)
-/// ```
-///
-/// A subject ID by itself is insufficient:
-///
-/// ```gleam
-/// import gleam/dict
-/// import gleam/option.{Some}
-/// import shoebox_vc/vc_2
-///
-/// let subject =
-///   vc_2.CredentialSubject(
-///     id: Some("did:example:alice"),
-///     claims: dict.new(),
-///   )
-/// let credential = vc_2.new("https://example.org/community", subject)
-/// assert vc_2.validate(credential) == Error(vc_2.MissingSubjectClaims)
+/// assert vc_2.validate(credential) == Ok(Nil)
 /// ```
 pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
   use Nil <- result.try(case credential.contexts {

@@ -46,7 +46,7 @@
 <span class="line"><span class="gleam-keyword">import</span> shoebox/did</span>
 <span class="line"><span class="gleam-keyword">import</span> shoebox/vc</span>
 <span class="line"><span class="gleam-keyword">import</span> shoebox_vc.{<span class="gleam-type">CredentialSubject</span>}</span>
-<span class="line"><span class="gleam-keyword">import</span> shoebox_vc_jose/jwt</span>
+<span class="line"><span class="gleam-keyword">import</span> shoebox_vc_jose/jwt_2</span>
 <span class="line"></span>
 <span class="line"><span class="gleam-keyword">pub fn</span> <span class="gleam-function gleam-italic">main</span>() {</span>
 <span class="walkthrough-step" data-step="1"><span class="line gleam-comment">  // Parse the subject’s DID.</span>
@@ -68,10 +68,10 @@
 </span><span class="walkthrough-step" data-step="3">
 <span class="line gleam-comment">  // Sign with the garden’s key and verify with its public key.</span>
 <span class="line">  <span class="gleam-keyword">let</span> signing_key = <span class="gleam-keyword">todo as</span> <span class="gleam-string">"Load the issuer's P-256 private key"</span></span>
-<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(token) = jwt.<span class="gleam-function">sign</span>(credential, signing_key)</span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(token) = jwt_2.<span class="gleam-function">sign</span>(credential, signing_key)</span>
 <span class="line"></span>
 <span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(public_key) = gose.<span class="gleam-function">public_key</span>(signing_key)</span>
-<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(verified) = jwt.<span class="gleam-function">verify</span>(token, public_key, issuer)</span>
+<span class="line">  <span class="gleam-keyword">let assert</span> <span class="gleam-type">Ok</span>(verified) = jwt_2.<span class="gleam-function">verify</span>(token, public_key, issuer)</span>
 <span class="line"></span>
 <span class="line">  <span class="gleam-keyword">assert</span> verified == credential</span>
 </span><span class="line">}</span></code></pre>

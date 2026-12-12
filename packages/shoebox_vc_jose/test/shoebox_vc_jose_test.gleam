@@ -10,7 +10,7 @@ import gose
 import gose/jose/jwk
 import gose/jose/jws
 import shoebox_vc as vc
-import shoebox_vc_jose/jwt
+import shoebox_vc_jose/jwt_2
 
 // Synthetic P-256 private key for tests.
 const signing_jwk =
@@ -37,7 +37,7 @@ pub fn signs_a_compact_vc_jwt_test() {
   let assert Ok(public_key) = gose.public_key(signing_key)
   let assert Ok(verifier) = jws.verifier(es256, keys: [public_key])
 
-  let assert Ok(token) = jwt.sign(credential, signing_key)
+  let assert Ok(token) = jwt_2.sign(credential, signing_key)
   let assert Ok(parsed) = jws.parse_compact(token)
   let assert Ok(Nil) = jws.verify(verifier, parsed)
 
@@ -49,14 +49,14 @@ pub fn signs_a_compact_vc_jwt_test() {
 pub fn verifies_a_compact_vc_jwt_test() {
   let #(credential, token, public_key) = signed_credential()
 
-  assert jwt.verify(token, public_key, issuer) == Ok(credential)
+  assert jwt_2.verify(token, public_key, issuer) == Ok(credential)
 }
 
 pub fn rejects_a_different_issuer_test() {
   let #(_, token, public_key) = signed_credential()
 
-  let assert Error(jwt.IssuerMismatch) =
-    jwt.verify(token, public_key, "https://example.org/other")
+  let assert Error(jwt_2.IssuerMismatch) =
+    jwt_2.verify(token, public_key, "https://example.org/other")
 }
 
 pub fn rejects_a_tampered_payload_test() {
@@ -64,14 +64,14 @@ pub fn rejects_a_tampered_payload_test() {
   let assert Ok(key) = jwk.from_json(signing_jwk)
 
   let altered = vc.Credential(..credential, issuer: "https://example.org/other")
-  let assert Ok(altered_token) = jwt.sign(altered, key)
+  let assert Ok(altered_token) = jwt_2.sign(altered, key)
 
   let assert [header, _, signature] = string.split(token, ".")
   let assert [_, altered_payload, _] = string.split(altered_token, ".")
   let tampered = string.join([header, altered_payload, signature], ".")
 
-  let assert Error(jwt.VerificationFailed(_)) =
-    jwt.verify(tampered, public_key, altered.issuer)
+  let assert Error(jwt_2.VerificationFailed(_)) =
+    jwt_2.verify(tampered, public_key, altered.issuer)
 }
 
 pub fn rejects_the_wrong_key_test() {
@@ -86,15 +86,15 @@ pub fn rejects_the_wrong_key_test() {
   }",
     )
 
-  let assert Error(jwt.VerificationFailed(_)) =
-    jwt.verify(token, wrong_key, issuer)
+  let assert Error(jwt_2.VerificationFailed(_)) =
+    jwt_2.verify(token, wrong_key, issuer)
 }
 
 pub fn accepts_an_absent_typ_header_test() {
   let credential = example_credential()
   let #(token, public_key) = sign_with_header(credential, jws.new(es256))
 
-  assert jwt.verify(token, public_key, issuer) == Ok(credential)
+  assert jwt_2.verify(token, public_key, issuer) == Ok(credential)
 }
 
 pub fn rejects_a_different_typ_header_test() {
@@ -104,8 +104,8 @@ pub fn rejects_a_different_typ_header_test() {
       jws.new(es256) |> jws.with_typ("vp+jwt"),
     )
 
-  assert jwt.verify(token, public_key, issuer)
-    == Error(jwt.UnexpectedType("vp+jwt"))
+  assert jwt_2.verify(token, public_key, issuer)
+    == Error(jwt_2.UnexpectedType("vp+jwt"))
 }
 
 pub fn rejects_reserved_claim_names_test() {
@@ -117,15 +117,16 @@ pub fn rejects_reserved_claim_names_test() {
     )
   let #(token, public_key) = sign_with_header(credential, jws.new(es256))
 
-  assert jwt.verify(token, public_key, issuer) == Error(jwt.ReservedClaim("vc"))
+  assert jwt_2.verify(token, public_key, issuer)
+    == Error(jwt_2.ReservedClaim("vc"))
 }
 
 pub fn rejects_an_invalid_credential_test() {
   let credential = vc.Credential(..example_credential(), types: [])
   let #(token, public_key) = sign_with_header(credential, jws.new(es256))
 
-  let assert Error(jwt.InvalidCredential(vc.MissingVerifiableCredentialType)) =
-    jwt.verify(token, public_key, issuer)
+  let assert Error(jwt_2.InvalidCredential(vc.MissingVerifiableCredentialType)) =
+    jwt_2.verify(token, public_key, issuer)
 }
 
 fn example_credential() {
@@ -142,7 +143,7 @@ fn signed_credential() {
   let credential = example_credential()
   let assert Ok(key) = jwk.from_json(signing_jwk)
   let assert Ok(public_key) = gose.public_key(key)
-  let assert Ok(token) = jwt.sign(credential, key)
+  let assert Ok(token) = jwt_2.sign(credential, key)
 
   #(credential, token, public_key)
 }

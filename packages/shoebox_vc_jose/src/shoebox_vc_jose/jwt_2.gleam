@@ -31,7 +31,7 @@ pub type SignError {
 /// import gleam/option.{Some}
 /// import gose/jose/jwk
 /// import shoebox_vc
-/// import shoebox_vc_jose/jwt
+/// import shoebox_vc_jose/jwt_2
 ///
 /// // Synthetic key for this example. Use your issuer's private key in practice.
 /// let assert Ok(key) =
@@ -49,7 +49,7 @@ pub type SignError {
 ///   )
 /// let credential = shoebox_vc.new("https://example.org/issuer", subject)
 /// assert shoebox_vc.validate(credential) == Ok(Nil)
-/// let assert Ok(_token) = jwt.sign(credential, key)
+/// let assert Ok(_token) = jwt_2.sign(credential, key)
 /// ```
 pub fn sign(
   credential: vc.Credential,

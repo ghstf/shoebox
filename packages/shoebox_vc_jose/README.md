@@ -27,7 +27,7 @@ import gleam/option.{Some}
 import gose
 import gose/jose/jwk
 import shoebox_vc as vc
-import shoebox_vc_jose/jwt
+import shoebox_vc_jose/jwt_2
 
 pub fn main() {
   let issuer = "https://example.org/community"
@@ -49,10 +49,10 @@ pub fn main() {
         \"d\": \"6R7Z7SEf_cX21RaOWWucKgsALe5J1HkTAsIqfLepR0w\"
       }",
     )
-  let assert Ok(token) = jwt.sign(credential, signing_key)
+  let assert Ok(token) = jwt_2.sign(credential, signing_key)
 
   let assert Ok(public_key) = gose.public_key(signing_key)
-  let assert Ok(verified) = jwt.verify(token, public_key, issuer)
+  let assert Ok(verified) = jwt_2.verify(token, public_key, issuer)
 
   assert verified == credential
 }

@@ -1,5 +1,6 @@
-//// Parsing minimal DID documents from JSON.
+//// Parsing and encoding minimal DID documents.
 
+import gleam/json
 import shoebox/did/url.{type DidUrl}
 import shoebox_did/document
 
@@ -24,6 +25,10 @@ pub type ServiceEndpoint =
 pub type ParseError =
   document.ParseError
 
+/// An error encoding a DID document.
+pub type EncodeError =
+  document.EncodeError
+
 /// Parses a JSON DID document, including references and embedded methods.
 /// Verification methods require an Ed25519 public JWK.
 ///
@@ -38,6 +43,51 @@ pub type ParseError =
 /// ```
 pub fn parse(input: String) -> Result(Document, ParseError) {
   document.parse(input)
+}
+
+/// Encodes the document as DID Core JSON. Empty optional lists are omitted.
+/// Use `json.to_string` to serialize the resulting JSON value.
+///
+/// ## Example
+/// ```gleam
+/// import gleam/json
+/// import shoebox/did/document.{parse, to_json}
+///
+/// let assert Ok(doc) = parse("{\"id\":\"did:example:alice\"}")
+/// let assert Ok(value) = to_json(doc)
+/// assert json.to_string(value) == "{\"id\":\"did:example:alice\"}"
+/// ```
+pub fn to_json(doc: Document) -> Result(json.Json, EncodeError) {
+  document.to_json(doc)
+}
+
+/// Encodes a verification method as DID Core JSON.
+///
+/// ## Example
+/// ```gleam
+/// import gleam/json
+/// import gleam/string
+/// import shoebox/did/document.{parse, verification_method_to_json}
+///
+/// let assert Ok(doc) = parse("{
+///   \"id\": \"did:example:alice\",
+///   \"verificationMethod\": [{
+///     \"id\": \"did:example:alice#key-1\",
+///     \"type\": \"JsonWebKey2020\",
+///     \"controller\": \"did:example:alice\",
+///     \"publicKeyJwk\": {
+///       \"kty\": \"OKP\",
+///       \"crv\": \"Ed25519\",
+///       \"x\": \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"
+///     }
+///   }]
+/// }")
+/// let assert [method] = doc.verification_methods
+/// let encoded = json.to_string(verification_method_to_json(method))
+/// assert string.contains(encoded, "did:example:alice#key-1")
+/// ```
+pub fn verification_method_to_json(method: VerificationMethod) -> json.Json {
+  document.verification_method_to_json(method)
 }
 
 /// Finds an assertion method by its DID URL within the document.

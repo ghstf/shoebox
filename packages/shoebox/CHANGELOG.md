@@ -1,3 +1,8 @@
+## [shoebox-v0.6.0] - 2026-12-13
+
+### Features
+
+- [**breaking**] Upgrade to shoebox_did 0.4.0
 ## [shoebox-v0.5.0] - 2026-12-13
 
 ### Features
@@ -8,6 +13,10 @@
 ### Documentation
 
 - Replace interactive demos with a guided walkthrough
+
+### Miscellaneous Tasks
+
+- Prepare shoebox v0.5.0
 ## [shoebox-v0.4.0] - 2026-12-11
 
 ### Features

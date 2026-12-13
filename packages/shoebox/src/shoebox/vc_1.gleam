@@ -1,27 +1,28 @@
-//// Creating, parsing, encoding, and validating VC Data Model 2.0 credentials.
-//// The types are aliases for `shoebox_vc` types. Record and error constructors
-//// are available from the `shoebox_vc` module.
+//// Creating, parsing, encoding, and validating VC Data Model 1.1 credentials.
+//// Import `CredentialSubject` from `shoebox_vc/subject`.
+//// Credential and error constructors are available from `shoebox_vc/vc_1`.
 
 import gleam/json
-import shoebox_vc
+import shoebox_vc/subject
+import shoebox_vc/vc_1
 
 /// A credential with a string issuer, one subject, and optional extensions.
 pub type Credential =
-  shoebox_vc.Credential
+  vc_1.Credential
 
 /// The credential subject's optional identifier and claims.
 pub type CredentialSubject =
-  shoebox_vc.CredentialSubject
+  subject.CredentialSubject
 
 /// An error from encoding a credential as JSON.
 pub type EncodeError =
-  shoebox_vc.EncodeError
+  vc_1.EncodeError
 
 /// An error from checking a credential against the supported VC rules.
 pub type ValidationError =
-  shoebox_vc.ValidationError
+  vc_1.ValidationError
 
-/// Creates a credential with the VC 2.0 base context and the
+/// Creates a credential with the VC 1.1 base context and the
 /// `VerifiableCredential` type.
 ///
 /// ## Example
@@ -30,63 +31,70 @@ pub type ValidationError =
 /// import gleam/dict
 /// import gleam/dynamic
 /// import gleam/option.{None}
-/// import shoebox/vc
-/// import shoebox_vc.{CredentialSubject}
+/// import shoebox/vc_1.{new, validate}
+/// import shoebox_vc/subject.{CredentialSubject}
 ///
 /// let subject =
 ///   CredentialSubject(
 ///     id: None,
 ///     claims: dict.from_list([#("name", dynamic.string("Alice"))]),
 ///   )
-/// let credential = vc.new("https://example.org/community", subject)
-/// assert vc.validate(credential) == Ok(Nil)
+/// let credential =
+///   new("https://example.org/community", subject, "2026-01-01T00:00:00Z")
+/// assert validate(credential) == Ok(Nil)
 /// ```
-pub fn new(issuer: String, subject: CredentialSubject) -> Credential {
-  shoebox_vc.new(issuer, subject)
+pub fn new(
+  issuer: String,
+  subject: CredentialSubject,
+  issuance_date: String,
+) -> Credential {
+  vc_1.new(issuer, subject, issuance_date)
 }
 
 /// Parses JSON with string context and type arrays, a string issuer, and a
-/// single subject object. Unmodeled top-level fields are preserved.
+/// single subject object, and a required issuance date.
 ///
 /// ## Example
 ///
 /// ```gleam
-/// import shoebox/vc
+/// import shoebox/vc_1.{parse}
 ///
 /// let input = "{
-///   \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
+///   \"@context\": [\"https://www.w3.org/2018/credentials/v1\"],
 ///   \"type\": [\"VerifiableCredential\"],
 ///   \"issuer\": \"https://example.org/community\",
+///   \"issuanceDate\": \"2026-01-01T00:00:00Z\",
 ///   \"credentialSubject\": {\"name\": \"Alice\"}
 /// }"
-/// let assert Ok(credential) = vc.parse(input)
+/// let assert Ok(credential) = parse(input)
 /// assert credential.issuer == "https://example.org/community"
 /// ```
 pub fn parse(input: String) -> Result(Credential, json.DecodeError) {
-  shoebox_vc.parse(input)
+  vc_1.parse(input)
 }
 
-/// Encodes a credential as JSON, omitting absent IDs and validity bounds.
+/// Encodes a credential as JSON, omitting absent IDs and expiration date.
 /// Typed credential fields take precedence over matching extension keys.
 ///
 /// ## Example
 ///
 /// ```gleam
 /// import gleam/json
-/// import shoebox/vc
+/// import shoebox/vc_1.{parse, to_json}
 ///
 /// let input = "{
-///   \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
+///   \"@context\": [\"https://www.w3.org/2018/credentials/v1\"],
 ///   \"type\": [\"VerifiableCredential\"],
 ///   \"issuer\": \"https://example.org/community\",
+///   \"issuanceDate\": \"2026-01-01T00:00:00Z\",
 ///   \"credentialSubject\": {\"name\": \"Alice\"}
 /// }"
-/// let assert Ok(credential) = vc.parse(input)
-/// let assert Ok(encoded) = vc.to_json(credential)
-/// assert vc.parse(json.to_string(encoded)) == Ok(credential)
+/// let assert Ok(credential) = parse(input)
+/// let assert Ok(encoded) = to_json(credential)
+/// assert parse(json.to_string(encoded)) == Ok(credential)
 /// ```
 pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
-  shoebox_vc.to_json(credential)
+  vc_1.to_json(credential)
 }
 
 /// Checks the base context, required credential type, issuer URI scheme,
@@ -95,18 +103,18 @@ pub fn to_json(credential: Credential) -> Result(json.Json, EncodeError) {
 /// ## Example
 ///
 /// ```gleam
-/// import shoebox/vc
-/// import shoebox_vc.{MissingSubjectClaims}
+/// import shoebox/vc_1.{parse, validate}
 ///
 /// let input = "{
-///   \"@context\": [\"https://www.w3.org/ns/credentials/v2\"],
+///   \"@context\": [\"https://www.w3.org/2018/credentials/v1\"],
 ///   \"type\": [\"VerifiableCredential\"],
 ///   \"issuer\": \"https://example.org/community\",
-///   \"credentialSubject\": {\"id\": \"did:example:alice\"}
+///   \"issuanceDate\": \"2026-01-01T00:00:00Z\",
+///   \"credentialSubject\": {\"name\": \"Alice\"}
 /// }"
-/// let assert Ok(credential) = vc.parse(input)
-/// assert vc.validate(credential) == Error(MissingSubjectClaims)
+/// let assert Ok(credential) = parse(input)
+/// assert validate(credential) == Ok(Nil)
 /// ```
 pub fn validate(credential: Credential) -> Result(Nil, ValidationError) {
-  shoebox_vc.validate(credential)
+  vc_1.validate(credential)
 }

@@ -1,8 +1,11 @@
-# Shoebox
+<p align="center">
+  <img src="docs/site/shoebox.svg" width="180" alt="">
+</p>
 
-_A collection of self-sovereign identity libraries for Gleam._
+<h2 align="center">Shoebox</h2>
+<p align="center"><em>A collection of self-sovereign identity libraries for Gleam.</em></p>
 
-See the [little website](https://ghstf.github.io/shoebox/) for usage and the roadmap.
+---
 
 ## Installation
 

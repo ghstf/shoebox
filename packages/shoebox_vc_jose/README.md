@@ -2,8 +2,6 @@
 
 _JOSE signatures for W3C Verifiable Credentials in Gleam._
 
-[![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_vc_jose?style=for-the-badge&color=%23ffaff3)](https://hex.pm/packages/shoebox_vc_jose)
-
 Sign and verify compact credential JWTs with ES256 (P-256).
 
 - `shoebox_vc_jose/jwt_1` implements the [VCDM 1.1 JWT encoding](https://www.w3.org/TR/vc-data-model-1.1/#jwt-encoding) used by `jwt_vc_json`. Verification takes a timestamp to check issuance and expiration.
@@ -11,9 +9,14 @@ Sign and verify compact credential JWTs with ES256 (P-256).
 
 ## Installation
 
-```sh
-gleam add shoebox_vc_jose
+Add this entry to your `gleam.toml`.
+
+```toml
+[dependencies]
+shoebox_vc_jose = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_vc_jose-v0.2.0", path = "packages/shoebox_vc_jose" }
 ```
+
+Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_vc_jose-v…` releases.
 
 ## Usage
 

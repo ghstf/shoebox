@@ -1,19 +1,22 @@
 # Shoebox DID Key
 
-_Ed25519 did:key resolution for Gleam._
+_Ed25519 and P-256 did:key resolution for Gleam._
 
-![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_did_key?style=for-the-badge&color=%23ffaff3)
-
-Resolve base58btc Ed25519 `did:key` identifiers offline. The resulting DID
+Resolve base58btc Ed25519 and P-256 `did:key` identifiers offline. The resulting DID
 document exposes the public key as a JWK for signing relationships.
 
 [did:key Method 0.9](https://w3c-ccg.github.io/did-key-spec/)
 
 ## Installation
 
-```sh
-gleam add shoebox_did_key
+Add this entry to your `gleam.toml`.
+
+```toml
+[dependencies]
+shoebox_did_key = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_did_key-v0.3.0", path = "packages/shoebox_did_key" }
 ```
+
+Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_did_key-v…` releases.
 
 ## Usage
 
@@ -24,7 +27,7 @@ import shoebox_did as did
 import shoebox_did/methods/key
 
 pub fn main() {
-  let identifier = "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"
+  let identifier = "did:key:zDnaerx9CtbPJ1q36T5Ln5wYt3MQYeGRG5ehnPAmxcf5mDZpv"
   let assert Ok(subject) = did.parse(identifier)
   let assert Ok(document) = key.resolve(subject)
 

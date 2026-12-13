@@ -14,7 +14,7 @@ tag_prefix = "shoebox_did_key-"
 [dependencies]
 gleam_stdlib = ">= 1.3.1 and < 2.0.0"
 kryptos = ">= 1.6.0 and < 2.0.0"
-shoebox_did = ">= 0.4.0 and < 0.5.0"
+shoebox_did = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_did-v0.4.0", path = "packages/shoebox_did" }
 yabase = ">= 0.25.0 and < 0.26.0"
 
 [dev_dependencies]

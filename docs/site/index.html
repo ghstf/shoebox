@@ -18,7 +18,7 @@
         <a href="#usage">Walkthrough</a>
         <a href="#roadmap">Roadmap</a>
         <a href="https://github.com/ghstf/shoebox">GitHub</a>
-        <a href="https://hexdocs.pm/shoebox/">API docs</a>
+        <a href="https://github.com/ghstf/shoebox/tags">Release tags</a>
       </nav>
 
       <main>
@@ -30,7 +30,10 @@
 
         <section id="usage">
           <h2>Using it</h2>
-          <pre><code>gleam add shoebox shoebox_vc_jose</code></pre>
+          <p>Add these entries to your <code>gleam.toml</code>. See the <a href="https://github.com/ghstf/shoebox/tags">release tags</a> for newer versions of each package.</p>
+          <pre><code>[dependencies]
+shoebox = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox-v0.6.0", path = "packages/shoebox" }
+shoebox_vc_jose = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_vc_jose-v0.2.0", path = "packages/shoebox_vc_jose" }</code></pre>
           <p>We’ll issue Alice a Community Garden membership credential.</p>
           <div class="walkthrough-controls" id="walkthrough-controls" hidden>
             <p id="walkthrough-status" aria-live="polite"></p>
@@ -83,15 +86,19 @@
           <h3>Released</h3>
           <ul class="roadmap" role="list">
             <li>
-              <a href="https://hex.pm/packages/shoebox_did"><code>shoebox_did</code></a>
+              <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox_did"><code>shoebox_did</code></a>
               <p><a href="https://www.w3.org/TR/did-1.0/">DID Core 1.0</a> · Partial spec coverage</p>
             </li>
             <li>
-              <a href="https://hex.pm/packages/shoebox_vc"><code>shoebox_vc</code></a>
+              <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox_did_key"><code>shoebox_did_key</code></a>
+              <p>Offline Ed25519 and P-256 <code>did:key</code> resolution</p>
+            </li>
+            <li>
+              <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox_vc"><code>shoebox_vc</code></a>
               <p><a href="https://www.w3.org/TR/vc-data-model-2.0/">Verifiable Credentials Data Model 2.0</a> · Partial spec coverage</p>
             </li>
             <li>
-              <a href="https://hex.pm/packages/shoebox_vc_jose"><code>shoebox_vc_jose</code></a>
+              <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox_vc_jose"><code>shoebox_vc_jose</code></a>
               <p><a href="https://www.w3.org/TR/vc-jose-cose/#with-jose">W3C VC JOSE</a> · Partial spec coverage</p>
             </li>
           </ul>
@@ -131,7 +138,7 @@
       </main>
 
       <footer>
-        <a href="https://hex.pm/packages/shoebox">Shoebox on Hex</a>
+        <a href="https://github.com/ghstf/shoebox/tree/main/packages/shoebox">Shoebox on Hex</a>
         <a href="https://github.com/ghstf/shoebox/blob/main/LICENSE">MIT license</a>
       </footer>
     </div>

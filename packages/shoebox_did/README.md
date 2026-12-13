@@ -2,19 +2,22 @@
 
 _Decentralized identifiers for Gleam._
 
-![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_did?style=for-the-badge&color=%23ffaff3)
-
 Parse bare DIDs, DID URLs, and JSON DID documents. Document support includes
-controllers, aliases, verification relationships, Ed25519 public JWKs, and
+controllers, aliases, verification relationships, Ed25519 and P-256 public JWKs, and
 services.
 
 [DID Core 1.0](https://www.w3.org/TR/did-1.0/)
 
 ## Installation
 
-```sh
-gleam add shoebox_did
+Add this entry to your `gleam.toml`.
+
+```toml
+[dependencies]
+shoebox_did = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_did-v0.4.0", path = "packages/shoebox_did" }
 ```
+
+Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_did-v…` releases.
 
 ## Usage
 

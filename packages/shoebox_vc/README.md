@@ -2,8 +2,6 @@
 
 _Verifiable Credentials Data Model 1.1 and 2.0 for Gleam._
 
-[![Hex.pm Version](https://img.shields.io/hexpm/v/shoebox_vc?style=for-the-badge&color=%23ffaff3)](https://hex.pm/packages/shoebox_vc)
-
 Create, parse, encode, and structurally validate credentials with a string
 issuer and one subject. Custom claims and extension fields are preserved.
 
@@ -12,9 +10,14 @@ issuer and one subject. Custom claims and extension fields are preserved.
 
 ## Installation
 
-```sh
-gleam add shoebox_vc
+Add this entry to your `gleam.toml`.
+
+```toml
+[dependencies]
+shoebox_vc = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_vc-v0.2.0", path = "packages/shoebox_vc" }
 ```
+
+Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_vc-v…` releases.
 
 ## Usage
 

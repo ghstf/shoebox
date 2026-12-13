@@ -89,35 +89,12 @@ footer {
 .shoebox-sticker {
   position: absolute;
   z-index: -1;
-  inset-block-end: 24%;
-  inset-inline-end: 12%;
-  inline-size: clamp(4rem, 17vw, 9.5rem);
-  aspect-ratio: 2.4;
-  transform: rotate(12deg);
-  border: 2px solid var(--ink);
-  border-radius: .45rem .45rem .85rem .85rem;
-  background: var(--pink);
-  box-shadow: .35rem .45rem 0 #58435525;
-}
-
-.shoebox-sticker::before {
-  position: absolute;
-  inset: -.45rem -.4rem auto;
-  block-size: 35%;
-  content: "";
-  border: 2px solid var(--ink);
-  border-radius: .45rem;
-  background: var(--blue);
-}
-
-.shoebox-sticker::after {
-  position: absolute;
-  inset: -75% auto auto -30%;
-  inline-size: 34%;
+  inset-block-start: 50%;
+  inset-inline-end: 7%;
+  inline-size: clamp(5rem, 25vw, 14rem);
   aspect-ratio: 1;
-  content: "";
-  background: #ffd967;
-  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  transform: translateY(-50%);
+  background: url("./shoebox.svg") center / contain no-repeat;
 }
 
 @media (max-width: 42rem) {

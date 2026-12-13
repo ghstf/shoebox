@@ -1,3 +1,8 @@
+## [shoebox_did-v0.4.0] - 2026-12-13
+
+### Features
+
+- Support P-256 public JWKs in DID docs
 ## [shoebox_did-v0.3.0] - 2026-12-11
 
 ### Features
@@ -7,6 +12,10 @@
 ### Bug Fixes
 
 - Reject duplicate key IDs and find embedded assertion keys
+
+### Miscellaneous Tasks
+
+- Prepare shoebox_did v0.3.0
 ## [shoebox_did-v0.2.0] - 2026-12-10
 
 ### Features

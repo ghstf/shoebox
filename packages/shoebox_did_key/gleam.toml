@@ -1,5 +1,5 @@
 name = "shoebox_did_key"
-version = "0.3.0"
+version = "0.3.1"
 gleam = ">= 1.19.2 and < 2.0.0"
 description = "Resolve Ed25519 and P-256 did:key identifiers to Shoebox DID documents."
 licences = ["MIT"]

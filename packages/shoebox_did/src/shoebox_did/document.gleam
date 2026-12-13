@@ -53,11 +53,22 @@ pub type VerificationMethod {
 }
 
 type DecodedVerificationMethod =
-  #(String, String, String, #(String, String, String, Bool))
+  #(String, String, String, DecodedJwk)
+
+type DecodedJwk {
+  DecodedJwk(
+    key_type: String,
+    curve: String,
+    x: String,
+    y: Option(String),
+    has_private_key: Bool,
+  )
+}
 
 /// Public key material supported by the document parser.
 pub type VerificationMaterial {
   Ed25519Jwk(x: String)
+  P256Jwk(x: String, y: String)
 }
 
 /// An entry in a verification relationship.
@@ -100,9 +111,9 @@ pub type ParseError {
   InvalidVerificationMethodId(url.ParseError)
   /// More than one verification method defines the same resolved identifier.
   DuplicateVerificationMethodId(DidUrl)
-  /// The public JWK is not an Ed25519 key.
+  /// The public JWK uses an unsupported key type and curve.
   UnsupportedJwk(key_type: String, curve: String)
-  /// The public key is not an unpadded base64url encoding of 32 bytes.
+  /// A public key value is not an unpadded base64url encoding of 32 bytes.
   InvalidPublicKey(key: String)
   /// A public JWK contains the private `d` field.
   PrivateJwkMaterial
@@ -196,19 +207,27 @@ pub fn to_json(doc: Document) -> Result(json.Json, EncodeError) {
 /// Encodes a verification method, such as one returned by
 /// `find_assertion_method`.
 pub fn verification_method_to_json(method: VerificationMethod) -> json.Json {
-  let Ed25519Jwk(x) = method.material
-  json.object([
-    #("id", json.string(url.to_string(method.id))),
-    #("type", json.string(method.kind)),
-    #("controller", did_json(method.controller)),
-    #(
-      "publicKeyJwk",
+  let jwk = case method.material {
+    Ed25519Jwk(x) ->
       json.object([
         #("kty", json.string("OKP")),
         #("crv", json.string("Ed25519")),
         #("x", json.string(x)),
-      ]),
-    ),
+      ])
+    P256Jwk(x, y) ->
+      json.object([
+        #("kty", json.string("EC")),
+        #("crv", json.string("P-256")),
+        #("x", json.string(x)),
+        #("y", json.string(y)),
+      ])
+  }
+
+  json.object([
+    #("id", json.string(url.to_string(method.id))),
+    #("type", json.string(method.kind)),
+    #("controller", did_json(method.controller)),
+    #("publicKeyJwk", jwk),
   ])
 }
 
@@ -421,6 +440,11 @@ fn verification_method_decoder() -> decode.Decoder(DecodedVerificationMethod) {
     use key_type <- decode.field("kty", decode.string)
     use curve <- decode.field("crv", decode.string)
     use x <- decode.field("x", decode.string)
+    use y <- decode.then(case key_type, curve {
+      "EC", "P-256" ->
+        decode.field("y", decode.map(decode.string, Some), decode.success)
+      _, _ -> decode.success(None)
+    })
     // The presence of private key material is invalid, even if its value is null.
     use has_private_key <- decode.optional_field(
       "d",
@@ -428,7 +452,7 @@ fn verification_method_decoder() -> decode.Decoder(DecodedVerificationMethod) {
       decode.map(decode.dynamic, fn(_) { True }),
     )
 
-    decode.success(#(key_type, curve, x, has_private_key))
+    decode.success(DecodedJwk(key_type:, curve:, x:, y:, has_private_key:))
   }
 
   use id <- decode.field("id", decode.string)
@@ -547,23 +571,35 @@ fn parse_verification_method(
 ) -> Result(VerificationMethod, ParseError) {
   let #(id, kind, controller, jwk) = fields
 
-  case parse_did_reference(base, id), did.parse(controller), jwk {
-    Ok(_), Ok(_), #(_, _, _, True) -> Error(PrivateJwkMaterial)
-    Ok(id), Ok(controller), #("OKP", "Ed25519", x, False) ->
-      case valid_ed25519_public_key(x) {
-        True ->
-          Ok(VerificationMethod(
-            id: id,
-            kind: kind,
-            controller: controller,
-            material: Ed25519Jwk(x: x),
-          ))
+  use id <- result.try(
+    parse_did_reference(base, id)
+    |> result.map_error(InvalidVerificationMethodId),
+  )
+  use controller <- result.try(
+    did.parse(controller) |> result.map_error(InvalidController),
+  )
+  use material <- result.try(parse_verification_material(jwk))
+
+  Ok(VerificationMethod(id:, kind:, controller:, material:))
+}
+
+fn parse_verification_material(
+  jwk: DecodedJwk,
+) -> Result(VerificationMaterial, ParseError) {
+  case jwk {
+    DecodedJwk(has_private_key: True, ..) -> Error(PrivateJwkMaterial)
+    DecodedJwk(key_type: "OKP", curve: "Ed25519", x:, ..) ->
+      case valid_public_key_bytes(x) {
+        True -> Ok(Ed25519Jwk(x:))
         False -> Error(InvalidPublicKey(x))
       }
-    Ok(_), Error(error), _ -> Error(InvalidController(error))
-    Ok(_), Ok(_), #(key_type, curve, _, False) ->
-      Error(UnsupportedJwk(key_type, curve))
-    Error(error), _, _ -> Error(InvalidVerificationMethodId(error))
+    DecodedJwk(key_type: "EC", curve: "P-256", x:, y: Some(y), ..) ->
+      case valid_public_key_bytes(x), valid_public_key_bytes(y) {
+        False, _ -> Error(InvalidPublicKey(x))
+        True, False -> Error(InvalidPublicKey(y))
+        True, True -> Ok(P256Jwk(x:, y:))
+      }
+    DecodedJwk(key_type:, curve:, ..) -> Error(UnsupportedJwk(key_type, curve))
   }
 }
 
@@ -591,7 +627,7 @@ fn has_uri_scheme(value: String) -> Bool {
   }
 }
 
-fn valid_ed25519_public_key(encoded: String) -> Bool {
+fn valid_public_key_bytes(encoded: String) -> Bool {
   case bit_array.base64_url_decode(encoded) {
     Ok(bytes) ->
       // Re-encoding enforces the unpadded base64url spelling.

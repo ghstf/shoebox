@@ -30,7 +30,7 @@ pub type EncodeError =
   document.EncodeError
 
 /// Parses a JSON DID document, including references and embedded methods.
-/// Verification methods require an Ed25519 public JWK.
+/// Verification methods support Ed25519 and P-256 public JWKs.
 ///
 /// ## Example
 ///

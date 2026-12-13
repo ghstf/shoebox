@@ -10,13 +10,6 @@ _A collection of self-sovereign identity libraries for Gleam._
 
 ## Installation
 
-Add this entry to your `gleam.toml`.
-
-```toml
-[dependencies]
-shoebox = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox-v0.6.0", path = "packages/shoebox" }
-```
-
-Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox-v…` releases.
+See the [Shoebox installation guide](https://github.com/ghstf/shoebox#installation) for the latest release tag and Git dependency syntax.
 
 See the [credential walkthrough](https://ghstf.github.io/shoebox/#usage).

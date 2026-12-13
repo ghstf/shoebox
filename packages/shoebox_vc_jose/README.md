@@ -9,14 +9,7 @@ Sign and verify compact credential JWTs with ES256 (P-256).
 
 ## Installation
 
-Add this entry to your `gleam.toml`.
-
-```toml
-[dependencies]
-shoebox_vc_jose = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_vc_jose-v0.2.0", path = "packages/shoebox_vc_jose" }
-```
-
-Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_vc_jose-v…` releases.
+See the [Shoebox installation guide](https://github.com/ghstf/shoebox#installation) for the latest release tag and Git dependency syntax.
 
 ## Usage
 

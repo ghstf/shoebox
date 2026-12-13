@@ -10,14 +10,7 @@ services.
 
 ## Installation
 
-Add this entry to your `gleam.toml`.
-
-```toml
-[dependencies]
-shoebox_did = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_did-v0.4.0", path = "packages/shoebox_did" }
-```
-
-Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_did-v…` releases.
+See the [Shoebox installation guide](https://github.com/ghstf/shoebox#installation) for the latest release tag and Git dependency syntax.
 
 ## Usage
 

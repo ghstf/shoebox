@@ -10,14 +10,7 @@ issuer and one subject. Custom claims and extension fields are preserved.
 
 ## Installation
 
-Add this entry to your `gleam.toml`.
-
-```toml
-[dependencies]
-shoebox_vc = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_vc-v0.2.0", path = "packages/shoebox_vc" }
-```
-
-Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_vc-v…` releases.
+See the [Shoebox installation guide](https://github.com/ghstf/shoebox#installation) for the latest release tag and Git dependency syntax.
 
 ## Usage
 

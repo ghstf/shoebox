@@ -9,14 +9,7 @@ document exposes the public key as a JWK for signing relationships.
 
 ## Installation
 
-Add this entry to your `gleam.toml`.
-
-```toml
-[dependencies]
-shoebox_did_key = { git = "https://github.com/ghstf/shoebox.git", ref = "shoebox_did_key-v0.3.0", path = "packages/shoebox_did_key" }
-```
-
-Check the [GitHub tags](https://github.com/ghstf/shoebox/tags) for newer `shoebox_did_key-v…` releases.
+See the [Shoebox installation guide](https://github.com/ghstf/shoebox#installation) for the latest release tag and Git dependency syntax.
 
 ## Usage
 

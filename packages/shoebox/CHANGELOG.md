@@ -1,8 +1,22 @@
+## [shoebox-v0.5.0] - 2026-12-13
+
+### Features
+
+- Expose DID document JSON encoders
+- [**breaking**] Upgrade to shoebox_vc 0.2.0
+
+### Documentation
+
+- Replace interactive demos with a guided walkthrough
 ## [shoebox-v0.4.0] - 2026-12-11
 
 ### Features
 
 - Expose shoebox_vc API
+
+### Miscellaneous Tasks
+
+- Prepare shoebox v0.4.0
 ## [shoebox-v0.3.0] - 2026-12-11
 
 ### Documentation
